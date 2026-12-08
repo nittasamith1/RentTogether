@@ -1,3 +1,4 @@
+import os
 from decimal import Decimal
 from django.core.management.base import BaseCommand
 from apps.accounts.models import College, User
@@ -7,6 +8,9 @@ class Command(BaseCommand):
     help = 'Seeds initial College entity and demo admin/student user for Phase 01 & 02 verification'
 
     def handle(self, *args, **options):
+        seed_admin_password = os.getenv("SEED_ADMIN_PASSWORD", "ChangeMeAdmin123!")
+        seed_student_password = os.getenv("SEED_STUDENT_PASSWORD", "ChangeMeStudent123!")
+
         # 1. Create or retrieve active College: Aditya University
         college, created = College.objects.get_or_create(
             code="ADITYA",
@@ -33,29 +37,29 @@ class Command(BaseCommand):
                 admin_user = User.objects.create_superuser(
                     email=admin_email,
                     username=admin_email.split('@')[0],
-                    password="AdminPassword123!",
+                    password=seed_admin_password,
                     first_name="Campus",
                     last_name="Administrator",
                     college=college,
                     email_verified=True,
                     is_college_verified=True,
                 )
-                self.stdout.write(self.style.SUCCESS(f"Created Admin user: {admin_user.email} (Password: AdminPassword123!)"))
+                self.stdout.write(self.style.SUCCESS(f"Created Admin user: {admin_user.email}"))
             else:
                 admin_user.college = college
                 admin_user.email_verified = True
                 admin_user.is_college_verified = True
                 admin_user.save()
 
-        # 3. Create demo Student (Sai Reddy)
-        student_emails = ["sai.reddy@adityauniversity.in", "sai.reddy@vnrvjiet.in"]
+        # 3. Create demo Student (Test Student Fixture)
+        student_emails = ["testuser@adityauniversity.in", "demo_student@adityauniversity.in"]
         for student_email in student_emails:
             student = User.objects.filter(email=student_email).first()
             if not student:
                 student = User.objects.create_user(
                     email=student_email,
                     username=student_email.split('@')[0],
-                    password="StudentPassword123!",
+                    password=seed_student_password,
                     first_name="Sai",
                     last_name="Reddy",
                     college=college,

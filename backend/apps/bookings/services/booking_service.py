@@ -1,7 +1,9 @@
+import threading
+from contextlib import contextmanager
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 from typing import Optional, Union
-from django.db import transaction
+from django.db import connection, transaction
 from django.db.models import Q
 from django.utils import timezone
 from django.core.exceptions import ValidationError, PermissionDenied
@@ -19,6 +21,29 @@ from apps.bookings.services.booking_state_machine import (
 )
 from apps.notifications.services import send_notification
 
+_sqlite_item_locks_guard = threading.Lock()
+_sqlite_item_locks: dict[str, threading.RLock] = {}
+
+
+@contextmanager
+def _sqlite_item_concurrency_guard(item_id: str):
+    """
+    PostgreSQL enforces serialization via `SELECT ... FOR UPDATE`.
+    SQLite ignores `select_for_update()`, so we acquire a per-item re-entrant
+    mutex before opening the SQLite transaction to prevent snapshot races.
+    """
+    if connection.vendor == 'sqlite':
+        key = str(item_id)
+        with _sqlite_item_locks_guard:
+            lock = _sqlite_item_locks.get(key)
+            if lock is None:
+                lock = threading.RLock()
+                _sqlite_item_locks[key] = lock
+        with lock:
+            yield
+    else:
+        yield
+
 
 class BookingService:
     """
@@ -27,7 +52,6 @@ class BookingService:
     """
 
     @classmethod
-    @transaction.atomic
     def create_booking_request(
         cls,
         renter_user,
@@ -42,6 +66,29 @@ class BookingService:
         Validates, calculates server-authoritative pricing (daily_rate / 24 * hours),
         and creates a PENDING_APPROVAL booking.
         """
+        with _sqlite_item_concurrency_guard(str(item_id)):
+            return cls._create_booking_request_atomic(
+                renter_user=renter_user,
+                item_id=item_id,
+                start_date=start_date,
+                end_date=end_date,
+                start_datetime=start_datetime,
+                end_datetime=end_datetime,
+                pickup_spot=pickup_spot,
+            )
+
+    @classmethod
+    @transaction.atomic
+    def _create_booking_request_atomic(
+        cls,
+        renter_user,
+        item_id: str,
+        start_date: Optional[Union[date, str]] = None,
+        end_date: Optional[Union[date, str]] = None,
+        start_datetime: Optional[Union[datetime, str]] = None,
+        end_datetime: Optional[Union[datetime, str]] = None,
+        pickup_spot: str = ""
+    ) -> Booking:
         if not getattr(renter_user, 'is_college_verified', False):
             raise BookingPermissionError("Verified student status is required to request campus rentals.")
 

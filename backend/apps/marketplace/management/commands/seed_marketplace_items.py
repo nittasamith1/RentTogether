@@ -24,39 +24,44 @@ class Command(BaseCommand):
 
         self.stdout.write(f"Using college: {college.name} ({college.code})")
 
-        # Find student users or create demo students
-        samith = User.objects.filter(email__icontains="24b11ai478").first()
-        sai = User.objects.filter(email__icontains="sai.reddy").first()
+        # Find student users or create generic test fixtures
+        domain = college.domains_list[0] if college.domains_list else "adityauniversity.in"
+        primary_owner_email = os.getenv("SEED_OWNER_EMAIL", f"testuser@{domain}")
+        secondary_owner_email = os.getenv("SEED_SECONDARY_EMAIL", f"peer.student@{domain}")
+        seed_password = os.getenv("SEED_TEST_PASSWORD", "TestPassword123!")
+
+        owner_user = User.objects.filter(email__iexact=primary_owner_email).first()
+        peer_user = User.objects.filter(email__iexact=secondary_owner_email).first()
         admin = User.objects.filter(is_staff=True).first()
 
-        if not samith:
-            samith = User.objects.create_user(
-                email=f"samith@{college.domains_list[0] if college.domains_list else 'adityauniversity.in'}",
-                username="samith_owner",
-                first_name="Samith",
-                last_name="Nitta",
+        if not owner_user:
+            owner_user = User.objects.create_user(
+                email=primary_owner_email,
+                username="test_owner",
+                first_name="Campus",
+                last_name="Owner",
                 college=college,
                 email_verified=True,
                 is_college_verified=True,
             )
-            samith.set_password("RentTogether2026!")
-            samith.save()
+            owner_user.set_password(seed_password)
+            owner_user.save()
 
-        if not sai:
-            sai = User.objects.create_user(
-                email=f"sai.reddy@{college.domains_list[0] if college.domains_list else 'adityauniversity.in'}",
-                username="sai_student",
-                first_name="Sai",
-                last_name="Reddy",
+        if not peer_user:
+            peer_user = User.objects.create_user(
+                email=secondary_owner_email,
+                username="peer_student",
+                first_name="Peer",
+                last_name="Student",
                 college=college,
                 email_verified=True,
                 is_college_verified=True,
             )
-            sai.set_password("RentTogether2026!")
-            sai.save()
+            peer_user.set_password(seed_password)
+            peer_user.save()
 
         # Ensure profiles exist
-        for u, dept, yr in [(samith, "Artificial Intelligence & Data Science", 3), (sai, "Mechanical Engineering", 2)]:
+        for u, dept, yr in [(owner_user, "Artificial Intelligence & Data Science", 3), (peer_user, "Mechanical Engineering", 2)]:
             profile, _ = StudentProfile.objects.get_or_create(user=u)
             profile.department = dept
             profile.year_of_study = yr
@@ -79,7 +84,7 @@ class Command(BaseCommand):
             {
                 "title": "Casio fx-991CW ClassWiz Scientific Calculator",
                 "category": categories.get("academic"),
-                "owner": samith,
+                "owner": owner_user,
                 "description": "Essential for engineering midterms and semester exams. Approved for engineering mathematics, physics, and electrical circuits. Comes in protective slide-on hard case with new solar cell.",
                 "condition": Item.CONDITION_LIKE_NEW,
                 "brand": "Casio",
@@ -97,7 +102,7 @@ class Command(BaseCommand):
             {
                 "title": "Sony Alpha A6400 Mirrorless Camera + 16-50mm OSS Lens",
                 "category": categories.get("creative-media"),
-                "owner": sai,
+                "owner": peer_user,
                 "description": "4K HDR video and ultra-fast autofocus. Perfect for campus fest coverage, student club shoots, short films, and high-res photography. Includes 64GB Extreme SD card, 2 batteries, and neck strap.",
                 "condition": Item.CONDITION_LIKE_NEW,
                 "brand": "Sony",
@@ -115,7 +120,7 @@ class Command(BaseCommand):
             {
                 "title": "Arduino Uno Rev3 Starter Kit with 35+ Sensors & Jumper Wires",
                 "category": categories.get("electronics"),
-                "owner": samith,
+                "owner": owner_user,
                 "description": "Comprehensive microcontroller kit featuring Arduino Uno R3, breadboards, servo motors, ultrasonic distance sensor, DHT11 humidity, RFID scanner, and 1602 LCD module. Great for IoT lab work.",
                 "condition": Item.CONDITION_BRAND_NEW,
                 "brand": "Arduino",
@@ -133,7 +138,7 @@ class Command(BaseCommand):
             {
                 "title": "Rigol DS1054Z 50MHz/100MHz 4-Channel Digital Oscilloscope",
                 "category": categories.get("laboratory"),
-                "owner": samith,
+                "owner": owner_user,
                 "description": "Industry-standard 4-channel digital storage oscilloscope with 1 GSa/s real-time sample rate. Perfect for electrical machines, signal processing, and electronics hardware testing. Includes 4 BNC probes.",
                 "condition": Item.CONDITION_LIKE_NEW,
                 "brand": "Rigol",
@@ -151,7 +156,7 @@ class Command(BaseCommand):
             {
                 "title": "Bosch 12V Cordless Drill & Driver Kit with 33-Piece Bits",
                 "category": categories.get("project-equipment"),
-                "owner": sai,
+                "owner": peer_user,
                 "description": "Compact, high-torque cordless impact drill. Dual speed gearbox with 33 bits for wood, plastic, PCB drilling, and metal chassis fabrication. Includes two lithium-ion batteries and fast charger.",
                 "condition": Item.CONDITION_GOOD,
                 "brand": "Bosch",
@@ -169,7 +174,7 @@ class Command(BaseCommand):
             {
                 "title": "Yonex Nanoray Carbon Fiber Badminton Racket Pair + Mavis 350",
                 "category": categories.get("sports-fitness"),
-                "owner": sai,
+                "owner": peer_user,
                 "description": "High repulsion lightweight isometric head rackets strung at 24 lbs. Includes full zip protective double cover and a tube of 3 Yonex Mavis 350 nylon shuttles. Ready to play immediately.",
                 "condition": Item.CONDITION_GOOD,
                 "brand": "Yonex",
@@ -187,7 +192,7 @@ class Command(BaseCommand):
             {
                 "title": "ViewSonic M1+ Ultra-Portable LED Projector with Harman Kardon Sound",
                 "category": categories.get("electronics"),
-                "owner": samith,
+                "owner": owner_user,
                 "description": "Compact rechargeable battery projector with 1080p support, HDMI, USB-C, and Bluetooth audio. Smart 360-degree stand allows ceiling projection. Ideal for seminar presentations or hostel movie nights.",
                 "condition": Item.CONDITION_LIKE_NEW,
                 "brand": "ViewSonic",
@@ -205,7 +210,7 @@ class Command(BaseCommand):
             {
                 "title": "Omega Engineering Mini Drafter & Rolled Drawing Board Set",
                 "category": categories.get("academic"),
-                "owner": sai,
+                "owner": peer_user,
                 "description": "High precision stainless steel arm mini drafter with unbreakable scale and clamp. Includes water-resistant drafting carrying bag and set squares for Engineering Graphics & CAD labs.",
                 "condition": Item.CONDITION_GOOD,
                 "brand": "Omega",
@@ -223,7 +228,7 @@ class Command(BaseCommand):
             {
                 "title": "Raspberry Pi 4 Model B (4GB RAM) with 32GB MicroSD & Official Case",
                 "category": categories.get("electronics"),
-                "owner": samith,
+                "owner": owner_user,
                 "description": "Quad-core 64-bit ARM CPU with gigabit Ethernet and dual micro-HDMI ports. Includes 32GB Class 10 SanDisk microSD pre-flashed with Linux, aluminum heatsinks, and official 5V 3A USB-C power supply.",
                 "condition": Item.CONDITION_BRAND_NEW,
                 "brand": "Raspberry Pi",
@@ -241,7 +246,7 @@ class Command(BaseCommand):
             {
                 "title": "GoPro HERO10 Black 5.3K Action Camera Bundle",
                 "category": categories.get("creative-media"),
-                "owner": sai,
+                "owner": peer_user,
                 "description": "HyperSmooth 4.0 stabilization, waterproof up to 33ft, 23MP photos and 5.3K60 video. Includes 2 Enduro batteries, dual charger, Shorty mini extension pole, and 128GB SanDisk Extreme micro-SD.",
                 "condition": Item.CONDITION_LIKE_NEW,
                 "brand": "GoPro",
@@ -259,7 +264,7 @@ class Command(BaseCommand):
             {
                 "title": "Multifunctional Folding Bed Desk & Laptop Stand with Cup Holder",
                 "category": categories.get("daily-essentials"),
-                "owner": samith,
+                "owner": owner_user,
                 "description": "Lightweight aluminum curved bed study table with iPad groove, non-slip rubber legs, and spill-proof cup holder. Folds flat in seconds. Ideal for hostel room late night exam revisions.",
                 "condition": Item.CONDITION_GOOD,
                 "brand": "Callas",
@@ -277,7 +282,7 @@ class Command(BaseCommand):
             {
                 "title": "Stanley 65-Piece Chrome Vanadium Mechanics Hand Tool Kit",
                 "category": categories.get("project-equipment"),
-                "owner": sai,
+                "owner": peer_user,
                 "description": "Professional 65-piece toolbox including quick-release ratchets, metric sockets, screwdriver bits, combination wrenches, and heavy-duty pliers. Crucial for mechanical fabrication & robotics prototyping.",
                 "condition": Item.CONDITION_LIKE_NEW,
                 "brand": "Stanley",

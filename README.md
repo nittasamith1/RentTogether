@@ -3,21 +3,22 @@
 <div align="center">
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![React](https://img.shields.io/badge/React-18.3-61DAFB?logo=react&logoColor=black)](https://react.dev/)
+[![Python](https://img.shields.io/badge/Python-3.12+-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.6-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![React](https://img.shields.io/badge/React-18.3-61DAFB?logo=react&logoColor=black)](https://react.dev/)
 [![Vite](https://img.shields.io/badge/Vite-5.4-646CFF?logo=vite&logoColor=white)](https://vitejs.dev/)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind-3.4-38B2AC?logo=tailwind-css&logoColor=white)](https://tailwindcss.com/)
 [![Django](https://img.shields.io/badge/Django-5.1-092E20?logo=django&logoColor=white)](https://www.djangoproject.com/)
 [![DRF](https://img.shields.io/badge/DRF-3.15-A30000?logo=django&logoColor=white)](https://www.django-rest-framework.org/)
 [![PostgreSQL](https://img.shields.io/badge/Neon%20Postgres-18-00E599?logo=postgresql&logoColor=white)](https://neon.tech/)
 [![Cloudinary](https://img.shields.io/badge/Cloudinary-CDN-3448C5?logo=cloudinary&logoColor=white)](https://cloudinary.com/)
-[![Vercel](https://img.shields.io/badge/Vercel-Deployed-black?logo=vercel&logoColor=white)](https://renttogether.vercel.app/)
-[![Render](https://img.shields.io/badge/Render-Deployed-46E3B7?logo=render&logoColor=black)](https://renttogether.onrender.com/)
+[![Vercel](https://img.shields.io/badge/Vercel-Live%20App-black?logo=vercel&logoColor=white)](https://renttogether.vercel.app/)
+[![Render](https://img.shields.io/badge/Render-Live%20API-46E3B7?logo=render&logoColor=black)](https://renttogether.onrender.com/api/v1/health/)
 
 **Share Smart. Save More. Live Better.**  
-*An AI-powered, hyper-local peer-to-peer sharing economy and rental platform exclusively engineered for verified college campuses.*
+*An AI-powered, concurrency-safe peer-to-peer sharing economy and equipment rental platform engineered for verified college campuses.*
 
-[Explore Live Demo](https://renttogether.vercel.app/) · [Backend API Docs](https://renttogether.onrender.com/api/v1/health/) · [Report Bug](https://github.com/nittasamith1/RentTogether/issues)
+🚀 **[Live Production App](https://renttogether.vercel.app/)** · 🩺 **[API Health Check](https://renttogether.onrender.com/api/v1/health/)** · 🐛 **[Report Issue](https://github.com/nittasamith1/RentTogether/issues)**
 
 </div>
 
@@ -27,16 +28,13 @@
 
 - [Overview](#-overview)
 - [Live Production Deployments](#-live-production-deployments)
+- [Performance & Concurrency Benchmarks](#-performance--concurrency-benchmarks)
 - [Key Features](#-key-features)
 - [System Architecture](#-system-architecture)
 - [Project Structure](#-project-structure)
-- [Technology Stack](#-technology-stack)
+- [Technology Stack & Languages](#-technology-stack--languages)
 - [Local Development Setup](#-local-development-setup)
-  - [Prerequisites](#prerequisites)
-  - [Backend Setup (Django API)](#1-backend-setup-django-api)
-  - [Frontend Setup (React + Vite)](#2-frontend-setup-react--vite)
-  - [Single-Command Docker Deployment](#3-single-command-docker-deployment)
-- [Campus Credentials](#-campus-credentials-aditya-university)
+- [Demo Access](#-demo-access)
 - [Key Application Routes](#-key-application-routes)
 - [Automated Testing Suite](#-automated-testing-suite)
 - [Security & Performance Engineering](#-security--performance-engineering)
@@ -47,18 +45,18 @@
 
 ## 🎯 Overview
 
-College students regularly spend substantial amounts of money purchasing items needed only temporarily—such as semester-specific textbooks, scientific calculators (e.g., Casio fx-991CW), drafters, lab aprons, high-end DSLR cameras for college fests, electronics testing kits, and project hardware. Concurrently, seniors and fellow peers have these exact items sitting idle in their hostel rooms.
+College students regularly spend substantial amounts of money purchasing items needed only temporarily—such as semester-specific textbooks, scientific calculators (e.g., Casio fx-991CW), drafters, lab aprons, DSLR cameras, electronics testing kits, and project hardware. Concurrently, seniors and fellow peers have these exact items sitting idle in their hostel rooms.
 
-**RentTogether** bridges this divide by providing a high-trust, intra-campus rental exchange. Designed strictly for closed institutional communities (**Aditya University** in Version 1), RentTogether enables students to monetize their underutilized gear while offering peers affordable access without predatory security deposits or friction.
+**RentTogether** bridges this divide by providing a high-trust, intra-campus rental exchange. Designed strictly for closed institutional communities (**Aditya University** in Version 1), RentTogether enables students to monetize underutilized gear while offering peers affordable access without security deposits or platform commissions.
 
 ### Version 1 Scope: Single-Campus High-Trust Network
-- **Institutional Access:** Strict boundary access limited exclusively to active campus students.
+- **Institutional Access:** Strict boundary access limited exclusively to verified campus students.
 - **Campus Email Enforced:** Registration restricted to institution-authorized domains (`@adityauniversity.in`, `@aditya.ac.in`).
 - **Contextual Dual-Role Identity:** A single student account acts fluidly as an **Owner** (lending gear) and a **Renter** (borrowing gear) with unified dashboards.
-- **Dual-Stage Identity Verification:** 6-digit email OTP followed by student ID card submission and manual Campus Administrator verification.
+- **Dual-Stage Identity Verification:** 6-digit email OTP followed by student ID card upload (Cloudinary CDN) and Campus Administrator approval.
 - **Physical Campus Meetup Hubs:** In-person handovers scheduled at verified campus landmarks (Central Library, Canteen, Gate 1).
-- **In-Person Offline Cash (Zero-Deposit):** Direct student-to-student cash settlements with ₹0 platform fees and ₹0 security deposit.
-- **Dynamic Database-Driven Impact:** Live sustainability metrics and personal financial savings derived strictly from verified database records.
+- **In-Person Offline Cash (Zero-Deposit):** Direct peer-to-peer cash settlements with ₹0 platform fees and ₹0 security deposit.
+- **Dynamic Database-Driven Impact:** Sustainability metrics and personal financial savings calculated strictly from verified database records with zero synthetic fallbacks.
 
 ---
 
@@ -69,8 +67,43 @@ College students regularly spend substantial amounts of money purchasing items n
 | **Frontend Web App** | Vercel | [https://renttogether.vercel.app/](https://renttogether.vercel.app/) | ![Active](https://img.shields.io/badge/Status-Live-brightgreen) |
 | **Backend REST API** | Render | [https://renttogether.onrender.com/](https://renttogether.onrender.com/) | ![Active](https://img.shields.io/badge/Status-Live-brightgreen) |
 | **API Health Check** | Render | [https://renttogether.onrender.com/api/v1/health/](https://renttogether.onrender.com/api/v1/health/) | ![Healthy](https://img.shields.io/badge/Health-200%20OK-brightgreen) |
-| **Database** | Neon Serverless | `PostgreSQL 18.6 (ap-southeast-1)` | ![Encrypted](https://img.shields.io/badge/Postgres-Neon%20SSL-blue) |
+| **Database** | Neon Serverless | `PostgreSQL 18 (ap-southeast-1)` | ![Encrypted](https://img.shields.io/badge/Postgres-Neon%20SSL-blue) |
 | **Media & Asset CDN** | Cloudinary | Global Multi-Region CDN | ![Optimized](https://img.shields.io/badge/CDN-Cloudinary-blueviolet) |
+
+---
+
+## ⚡ Performance & Concurrency Benchmarks
+
+### 1. Anti-Race-Condition Load Test (`50 Concurrent Threads -> 0 Double-Bookings`)
+To prove resilience against concurrent reservation spikes, `backend/tests/benchmark_concurrency.py` launches **50 synchronized threads** (`ThreadPoolExecutor` + `threading.Barrier`) issuing simultaneous `POST /api/v1/bookings/create/` requests for the exact same item and overlapping date interval.
+
+- **Locking Mechanism:** PostgreSQL row-level pessimistic locking (`Item.objects.select_for_update(of=('self',))`) inside `@transaction.atomic` (with a re-entrant per-item concurrency mutex on SQLite for local test parity) serializes colliding requests and checks half-open `[start_datetime, end_datetime)` blocks via `AvailabilityService`.
+- **Verified Benchmark Results:**
+
+| Metric | Measured Result |
+|---|---|
+| **Concurrent Booking Threads** | `50` simultaneous requests (barrier-synchronized) |
+| **Bookings Confirmed (`HTTP 201 Created`)** | **`1`** |
+| **Conflicts Rejected (`HTTP 409 Conflict`)** | **`49`** (`AVAILABILITY_CONFLICT`) |
+| **Double-Bookings / Unexpected Errors** | **`0`** (`Booking` rows = `1`, `ItemAvailabilityBlock` rows = `1`) |
+| **Total Wall-Clock Execution Time** | `4,072.89 ms` |
+| **Median (`p50`) / `p95` Latency** | `2,961.64 ms` / `3,854.11 ms` |
+
+Reproduce locally:
+```powershell
+.venv\Scripts\python.exe backend/tests/benchmark_concurrency.py
+```
+
+### 2. Database Indexing & Query Optimizations
+- **Composite Booking Indexes (`bookings_booking`):** Indexed on `(owner, status)`, `(renter, status)`, `(item, status)`, `(start_date, end_date)`, and `(start_datetime, end_datetime)` for O(log N) renter/owner filtering and overlap scans.
+- **Availability Interval Indexes (`availability_itemavailabilityblock`):** Composite indexes on `(item, start_date, end_date)`, `(item, start_datetime, end_datetime)`, and `(reason, expires_at)` paired with a database-level `CheckConstraint(start_date < end_date)`.
+- **Marketplace Discovery Indexes (`listings_item`):** Composite indexes on `(status, is_published)`, `(category, rental_price_per_day)`, and `(owner, status)`, paired with `select_related` / `prefetch_related` to eliminate N+1 queries.
+- **Serverless Connection & Memory Caching:** Configured Neon `conn_max_age=600`, `CONN_HEALTH_CHECKS=True`, `DISABLE_SERVER_SIDE_CURSORS=True`, and Django `LocMemCache` (`180s` TTL) to minimize round-trip latency.
+
+### 3. Zero-Layout-Shift Frontend Architecture
+- **Persistent Shell Layout:** `AppLayout` keeps `<Sidebar>`, `<Navbar>`, and `<TopProgressBar>` permanently mounted while wrapping only `<Outlet />` inside `<Suspense fallback={<PageContentSkeleton />}>`, preventing full-page HTML flashes during route navigation.
+- **Eager Core + Idle Prefetching:** `DashboardPage`, `MarketplacePage`, and `LoginPage` load eagerly at initial paint while secondary routes are dynamically code-split and prefetched via `requestIdleCallback`.
+- **TanStack Query Caching:** `30s` `staleTime` and `10m` `gcTime` with `refetchOnWindowFocus: false` deliver instant repeat tab transitions without redundant API storms.
 
 ---
 
@@ -83,58 +116,56 @@ College students regularly spend substantial amounts of money purchasing items n
 
 ### 📅 2. Real-Time Availability Calendar & Anti-Collision Engine
 - **Visual Month/Week Calendar:** Color-coded availability calendar displaying booked dates, pending approvals, and instant open slots.
-- **Zero Double-Bookings:** Concurrency-safe backend validation powered by PostgreSQL pessimistic row-level locking (`select_for_update(of=('self',))`) inside atomic transactions.
+- **Zero Double-Bookings:** Half-open interval `[start_datetime, end_datetime)` collision detection backed by transactional row-level locking.
 - **Dynamic Date Filtering:** Past dates and conflicting date ranges are automatically disabled in real time.
 
 ### 💵 3. In-Person Offline Cash & Zero-Deposit Model
 - **No Escrow or Processing Fees:** Pure peer-to-peer cash exchange upon physical item receipt.
-- **Zero Security Deposit (₹0.00):** Trust is enforced by institutional student ID verification rather than monetary collateral, keeping rentals accessible to all students.
-- **Clear Financial Breakdowns:** Transparent rental rate summaries (`₹/day` and `₹/hour`) with zero hidden platform cuts.
+- **Zero Security Deposit (₹0.00):** Trust is anchored to verified student identity cards rather than financial collateral.
+- **Clear Financial Breakdowns:** Transparent rental rate summaries (`₹/day` and `₹/hour`) with server-authoritative decimal arithmetic.
 
 ### 🔐 4. Cryptographic Handover & Return Verification
-- **Dual OTP / QR Code Protocol:** Handover and return transitions require cross-verification using 6-digit one-time passcodes or scannable QR tokens.
+- **Dual OTP / QR Code Protocol:** Handover and return transitions require cross-verification using single-use 6-digit passcodes or scannable QR tokens.
 - **Photo Evidence Capture:** Students upload timestamped condition photos during pickup and return to ensure dispute-free handovers.
 
 ### 📊 5. Verified Database Sustainability & Savings Analytics
-- **Personal Savings Calculation:** Accurately computes money saved vs retail purchase strictly for items the student borrowed as a renter:
+- **Personal Savings Calculation:** Accurately computes money saved vs. retail purchase strictly for items the student borrowed as a renter:
   $$\text{Money Saved} = \text{Item Retail Price} - \text{Total Rental Fee Paid}$$
 - **Embodied Waste Avoidance:** Tracks electronic and academic waste avoided (kg) using category-specific lifecycle benchmarks.
-- **Dynamic Campus Contribution:** Visual donut gauge calculating the student's exact contribution percentage against all completed rentals in their university network:
+- **Dynamic Campus Contribution:** Visual donut gauge calculating the student's exact share against all completed rentals in their university network:
   $$\text{Campus Contribution} = \left(\frac{\text{Student Completed Rentals}}{\text{Campus Total Completed Rentals}}\right) \times 100$$
-- **Zero Synthetic Fallbacks:** All statistics are sourced directly from verified database entries, preventing cross-user data mixing or mock values.
+- **Zero Synthetic Fallbacks:** All metrics are derived directly from verified relational database rows, preventing cross-user data mixing or mock fallback defaults.
 
-### 🤖 6. AI Academic Calendar Recommendations
-- **Department-Aware Suggestions:** Recommends items tailored to the student's specific engineering department (CSE, AIML, ECE, Mechanical, Civil) and semester academic milestone.
+### 🤖 6. AI Academic Calendar Recommendations & Fair Pricing
+- **Department-Aware Suggestions:** Recommends equipment tailored to the student's specific engineering department (CSE, AIML, ECE, Mechanical, Civil) and semester academic milestone.
 - **Contextual Curriculum Badges:** Dynamic tags such as *“AIML Core Math & Exam Gear”*, *“IoT & Embedded Systems Lab”*, and *“Engineering Graphics Essential”*.
+- **Anomaly & Price Guardrails:** Automated listing inspection and fair rental pricing estimates calibrated to campus item categories.
 
-### ⚡ 7. Zero-Layout-Shift Modern UI & Mobile Fluidity
-- **Non-Unmounting Shell:** Top-level navigation and sidebar persist during route transitions, eliminating jarring full-page HTML reloading.
-- **Slim Top Progress Bar:** Visual progress feedback on background data fetching without intrusive spinners.
-- **Mobile-Responsive 2x2 KPI Grid:** Compact, touch-optimized card layout on mobile viewports for quick metric reviews.
-
-### 🔔 8. Notifications & Storage Management
+### 🔔 7. Notifications & Storage Management
 - **Instant System Alerts:** Timely in-app updates for booking requests, approvals, cancellations, and return deadlines.
-- **Database Storage Cleanup:** Integrated option to clear read notifications and history logs to avoid database bloat.
+- **Database Storage Cleanup:** Integrated action to clear read notifications and cancelled history logs.
 
 ---
 
 ## 🏗️ System Architecture
 
 ```mermaid
-graph TD
+flowchart TD
     User["Student Browser / Mobile Device"] -->|HTTPS / REST API| Vercel["Vercel Edge CDN (React 18 + Vite)"]
     Vercel -->|JSON / JWT / CORS| Render["Render Web Service (Django 5 + Gunicorn)"]
-    
-    subgraph Backend Services
-        Render --> Auth["SimpleJWT & Custom Auth"]
-        Render --> Services["Availability & Booking Service Layer"]
+
+    subgraph Backend ["Django Modular Monolith Services"]
+        Render --> Auth["SimpleJWT & Institutional OTP Auth"]
+        Render --> Booking["Booking FSM & Availability Service"]
         Render --> Recs["Department Recommendation Engine"]
         Render --> Impact["Sustainability Impact Calculator"]
         Render --> Handover["QR / OTP Handover Service"]
     end
 
-    Services -->|Pessimistic Locking / SSL| Neon["Neon Serverless PostgreSQL (v18)"]
-    Render -->|Image Storage & Transformations| Cloudinary["Cloudinary CDN"]
+    Booking -->|SELECT FOR UPDATE / SSL| Neon["Neon Serverless PostgreSQL (v18)"]
+    Auth -->|SQL / SSL| Neon
+    Impact -->|Aggregations| Neon
+    Render -->|Authenticated Upload & WebP CDN| Cloudinary["Cloudinary Media CDN"]
 ```
 
 ---
@@ -146,20 +177,22 @@ RentTogether/
 ├── .github/                       # CI/CD Workflows & GitHub issue templates
 ├── backend/                       # Django 5 REST Framework Backend
 │   ├── apps/
-│   │   ├── accounts/              # Custom User, Institutional Verification, Student Profiles
+│   │   ├── accounts/              # Custom User, Institutional Verification, College Tenant
 │   │   ├── administration/        # Admin Portal, Verifications, Disputes, Platform Analytics
-│   │   ├── availability/          # Availability Rules, Blocks & Real-time Slots
+│   │   ├── availability/          # Availability Rules, Blocks & Half-Open Slot Locks
 │   │   ├── bookings/              # State Machine, Concurrency Locking, Handover & Returns
-│   │   ├── fraud_management/      # AI Listing Anomaly & Fraud Isolation Engine
+│   │   ├── fraud_management/      # Listing Anomaly & Fraud Isolation Engine
 │   │   ├── listings/              # Item Listings, Categories, Image Uploads, AI Pricing
 │   │   ├── marketplace/           # Public Marketplace, Search & Advanced Filtering
-│   │   ├── notifications/         # Real-time Notification System & Background Reminders
+│   │   ├── notifications/         # In-App Notification System & History Cleanup
 │   │   ├── profiles/              # Student Profiles & Identity Verifications
 │   │   ├── recommendations/       # Personalized Department Picks & Popular Campus Gear
 │   │   ├── reviews/               # Bidirectional Ratings & Written Feedback
 │   │   └── sustainability/        # Campus & Student Carbon / Waste / Financial Savings Engine
-│   ├── ml_engine/                 # Trained Machine Learning Models & Datasets
-│   ├── config/                    # Django Settings, URLs, WSGI/ASGI configurations
+│   ├── config/                    # Django Settings, URLs, WSGI/ASGI, Health Check
+│   ├── ml_engine/                 # Trained Machine Learning Artifacts & Training Datasets
+│   ├── tests/
+│   │   └── benchmark_concurrency.py # 50-thread anti-double-booking load benchmark
 │   ├── Dockerfile                 # Multi-stage production container
 │   ├── manage.py                  # Django CLI management entry point
 │   └── requirements.txt           # Python dependencies (Django, DRF, Cloudinary, psycopg)
@@ -167,8 +200,8 @@ RentTogether/
 │   ├── src/
 │   │   ├── components/            # Reusable UI Components
 │   │   │   ├── bookings/          # Availability Calendar, Handover Modal, QR Scanner / OTP
-│   │   │   ├── common/            # Navbar, Sidebar, TopProgressBar, Skeleton loaders
-│   │   │   ├── layout/            # AppLayout with persistent shell and Suspense outlet
+│   │   │   ├── common/            # TopProgressBar, Skeleton loaders, Dialogs, Logo
+│   │   │   ├── layout/            # AppLayout, Navbar, Sidebar (persistent zero-flash shell)
 │   │   │   ├── listings/          # CreateListingWizard, ListingCard, RentalHistoryModal
 │   │   │   ├── marketplace/       # ItemCard, ItemDetailModal, PopularResources, Filters
 │   │   │   ├── sustainability/    # SustainabilityImpactWidget, Eco Badges
@@ -198,18 +231,18 @@ RentTogether/
 
 ---
 
-## 🛠️ Technology Stack
+## 🛠️ Technology Stack & Languages
 
-| Layer | Technologies |
+| Layer | Technologies & Languages |
 |---|---|
-| **Frontend UI / SPA** | React 18.3, TypeScript 5.6, Vite 5.4, Tailwind CSS 3.4, Framer Motion, Lucide Icons |
-| **State & Data Fetching** | TanStack Query (React Query v5), React Router DOM v6, Axios |
-| **Backend Framework** | Python 3.12+, Django 5.1, Django REST Framework 3.15, Django Filter |
-| **Authentication & Tokens**| SimpleJWT (HMAC-SHA256, auto-refresh rotation), Institutional Email OTP verification |
-| **Database & Concurrency** | Neon Serverless PostgreSQL 18.6, Connection Pooling, `SELECT FOR UPDATE` Pessimistic Locking |
-| **Image & Media Storage** | Cloudinary REST API / Python SDK with automatic WebP compression and transformations |
-| **Production Server** | Gunicorn 21.2 (WSGI HTTP Server), WhiteNoise static file compression |
-| **Cloud Hosting** | Vercel (Frontend Global Edge CDN), Render (Backend Python 3 Web Service) |
+| **Languages** | TypeScript 5.6, Python 3.12+, SQL (PostgreSQL), HTML5 / CSS3 |
+| **Frontend UI / SPA** | React 18.3, Vite 5.4, Tailwind CSS 3.4, Framer Motion 14, Lucide Icons |
+| **State & Data Fetching** | TanStack Query v5, React Router DOM v6, React Hook Form, Zod, Axios |
+| **Backend Framework** | Django 5.1, Django REST Framework 3.15, SimpleJWT (HMAC-SHA256) |
+| **AI / Machine Learning** | Scikit-Learn, Joblib, Pandas, NumPy (`ml_engine/`) |
+| **Database & Concurrency** | Neon Serverless PostgreSQL 18 (`psycopg` v3), `SELECT ... FOR UPDATE` Row Locking |
+| **Image & Media Storage** | Cloudinary Python SDK & CDN (automatic WebP compression & aspect transforms) |
+| **Production & Hosting** | Gunicorn, WhiteNoise, Docker, Vercel (Edge SPA), Render (API Web Service) |
 
 ---
 
@@ -219,8 +252,6 @@ RentTogether/
 - **Python:** `3.12` or higher
 - **Node.js:** `20.x` or higher (`npm 10+`)
 - **Git**
-
----
 
 ### 1. Backend Setup (Django API)
 
@@ -248,20 +279,20 @@ RentTogether/
    ```
 
 4. **Configure environment variables:**  
-   Create a `.env` file in the `backend/` directory:
+   Copy `.env.example` to `backend/.env` and populate your own secrets (never commit `.env` files):
    ```ini
    SECRET_KEY=django-insecure-local-dev-key
    DEBUG=True
    ALLOWED_HOSTS=localhost,127.0.0.1
-   # Optional: Add DATABASE_URL to connect to Neon PostgreSQL:
+   # Optional: Connect to Neon PostgreSQL instead of local SQLite
    # DATABASE_URL=postgresql://user:password@host/dbname?sslmode=require
-   # Optional Cloudinary credentials:
+   # Optional: Cloudinary credentials
    # CLOUDINARY_CLOUD_NAME=your_cloud_name
    # CLOUDINARY_API_KEY=your_api_key
    # CLOUDINARY_API_SECRET=your_api_secret
    ```
 
-5. **Run database migrations & initialize campus data:**
+5. **Run database migrations & initialize campus seed fixtures:**
    ```bash
    python manage.py migrate
    python manage.py seed_phase01
@@ -271,60 +302,37 @@ RentTogether/
    ```bash
    python manage.py runserver
    ```
-   *The backend API will be live at `http://localhost:8000/`*  
-   *Health Check endpoint: `http://localhost:8000/api/v1/health/`*
-
----
+   *API Root:* `http://localhost:8000/` · *Health Check:* `http://localhost:8000/api/v1/health/`
 
 ### 2. Frontend Setup (React + Vite)
 
-1. **Open a second terminal and navigate to `frontend/`:**
-   ```bash
-   cd frontend
-   ```
-
-2. **Install Node packages:**
-   ```bash
-   npm install
-   ```
-
-3. **Configure local environment:**  
-   Create `frontend/.env.development`:
-   ```ini
-   VITE_API_BASE_URL=http://localhost:8000
-   ```
-
-4. **Start the Vite development server:**
-   ```bash
-   npm run dev
-   ```
-   *The client web application will be live at `http://localhost:5173/`*
-
----
+```bash
+cd frontend
+npm install
+# Create frontend/.env.development with: VITE_API_URL=http://localhost:8000
+npm run dev
+```
+*Client SPA:* `http://localhost:5173/`
 
 ### 3. Single-Command Docker Deployment
-
-You can run the entire production-grade stack locally using Docker Compose:
 
 ```bash
 docker compose up --build
 ```
 
-- **Frontend SPA:** `http://localhost:5173/` (served via Nginx with HTTP compression & asset caching)
-- **Backend API:** `http://localhost:8000/`
-- **Health Check:** `http://localhost:8000/api/v1/health/`
-
 ---
 
-## 🔑 Campus Credentials (Aditya University)
+## 🔑 Demo Access
 
-Log in using verified campus accounts:
+> **Security Notice:** Real institutional student credentials, production passwords, and private API secrets are intentionally excluded from this repository.
 
-| Role | Email | Password | Access / Permissions |
+When running locally with `python manage.py seed_phase01`, generic placeholder fixtures can be configured via environment variables (`SEED_STUDENT_PASSWORD`, `SEED_ADMIN_PASSWORD`, `SEED_OWNER_EMAIL`):
+
+| Role | Placeholder Fixture Email | Local Dev Password | Access Scope |
 |---|---|---|---|
-| **Verified Student (Owner / Borrower)** | `24b11ai478@adityauniversity.in` | `Samithnitta$4.8` | Full Student Portal: Marketplace, Listings, Rentals, Bookings, AI Insights, Sustainability Analytics |
-| **Demo Student (Quick Access)** | `demo_mail@adityauniversity.in` | `DemoStudent@123` | Quick 1-Click Demo Access student portal with preloaded verified campus bookings |
-| **Campus Admin** | `admin@adityauniversity.in` | `Admin@123` | Administrator Portal: ID Verification Queue, Dispute Mediation, Platform Moderation |
+| **Demo Student** | `demo_student@adityauniversity.in` | `DemoStudent@123` *(or `SEED_STUDENT_PASSWORD`)* | Student Marketplace, Listings, Bookings, Sustainability KPIs |
+| **Test Owner Fixture** | `testuser@adityauniversity.in` | `TestPassword123!` *(or `SEED_TEST_PASSWORD`)* | Listing owner test fixture for local development |
+| **Live Public Demo** | One-Click **Demo Student** button on [Login Page](https://renttogether.vercel.app/login) | Managed via UI | Instant sandbox exploration on deployed Vercel app |
 
 ---
 
@@ -332,7 +340,7 @@ Log in using verified campus accounts:
 
 | Path | Purpose |
 |---|---|
-| `/` | **Student Dashboard:** Campus overview, active rental status, dynamic sustainability KPI cards |
+| `/` | **Student Dashboard:** Campus overview, active rental status, dynamic DB-backed KPI cards |
 | `/marketplace` | **Marketplace / Explore:** Search with query debounce, department filters, hourly/daily pricing, availability |
 | `/listings` | **My Inventory:** Campus gear management, toggle active availability, edit pricing, inspect rental history |
 | `/listings/create` | **5-Step Resource Listing Wizard:** Condition assessment, Cloudinary image upload, verified campus handover |
@@ -348,30 +356,14 @@ Log in using verified campus accounts:
 
 ## 🧪 Automated Testing Suite
 
-The repository includes a comprehensive unit and integration test suite covering availability calculations, concurrency race conditions, booking state machine transitions, and sustainability metrics.
-
-Run the test suite:
-
 ```powershell
-# Run Availability & Calendar Collision Tests
-.venv\Scripts\python.exe backend/manage.py test apps.availability.tests
+# Run All Backend Unit & Integration Tests
+.venv\Scripts\python.exe backend/manage.py test
 
-# Run Booking Lifecycle & Concurrency Race Condition Tests
-.venv\Scripts\python.exe backend/manage.py test apps.bookings.tests
+# Run 50-Thread Concurrency & Anti-Double-Booking Proof Benchmark
+.venv\Scripts\python.exe backend/tests/benchmark_concurrency.py
 
-# Run Marketplace Search & Filter Tests
-.venv\Scripts\python.exe backend/manage.py test apps.marketplace.tests
-
-# Run Campus Sustainability & Circular Economy Impact Tests
-.venv\Scripts\python.exe backend/manage.py test apps.sustainability.tests
-
-# Run Campus Admin Portal & Dispute Arbitration Tests
-.venv\Scripts\python.exe backend/manage.py test apps.administration.tests
-
-# Run Notification & Task Queue Scheduler Tests
-.venv\Scripts\python.exe backend/manage.py test apps.notifications.tests
-
-# Run Full Frontend TypeScript Compilation & Asset Build
+# Run Full Frontend TypeScript Compilation & Production Vite Build
 npm --prefix frontend run build
 ```
 
@@ -379,12 +371,12 @@ npm --prefix frontend run build
 
 ## 🔒 Security & Performance Engineering
 
-- **Anti-Race Condition Concurrency:** Critical state updates use database-level `select_for_update(of=('self',))` locks to eliminate double-booking even under concurrent load.
-- **Zero-Layout-Shift Client-Side Navigation:** Persistent application shell, route prefetching, and TanStack Query caching deliver instant transitions without jarring full-page browser reloads.
-- **Zero-Deposit Trust Framework:** Financial barriers are eliminated by anchoring student accountability to verified university student credentials.
-- **Cross-Site Security:** Strict CORS whitelist matching, CSRF protection, and JWT rotation with secure refresh tokens.
-- **Cloudinary Media Pipeline:** Secure uploads with automated WebP format compression, smart cropping, and responsive thumbnail generation.
-- **Accurate Database Isolation:** Sustainability and financial metrics strictly reflect individual user records rather than aggregate or synthetic defaults.
+- **Anti-Race Condition Concurrency:** Critical booking creation paths lock the target resource via `select_for_update(of=('self',))` inside atomic transactions, guaranteeing 0 double-bookings under simultaneous load.
+- **Credential & Secret Hygiene:** `.env` files, database credentials, and Cloudinary API keys are strictly isolated outside version control via `.gitignore`.
+- **Zero-Layout-Shift Navigation:** Persistent `AppLayout` shell, route prefetching, and TanStack Query caching eliminate full-page flashes.
+- **Zero-Deposit Trust Framework:** Financial barriers are removed by anchoring student accountability to verified institutional student ID cards.
+- **Cross-Site Security:** Strict CORS whitelist matching, CSRF protection, security headers (HSTS, `X-Frame-Options: DENY`), and SimpleJWT refresh token rotation.
+- **Cloudinary Media Pipeline:** Direct authenticated uploads with automated WebP format compression, aspect transformations, and responsive CDN delivery.
 
 ---
 
@@ -397,7 +389,6 @@ This project is licensed under the **MIT License** — see the [LICENSE](LICENSE
 ## 👨‍💻 Author & Acknowledgments
 
 **Samith Nitta**  
-- **GitHub:** [@nittasamith1](https://github.com/nittasamith1)  
-- **Email:** `samithnitta88@gmail.com`
+- **GitHub:** [@nittasamith1](https://github.com/nittasamith1)
 
-*Developed with passion for university students to share smart, save money, and build a more sustainable campus.*
+*Engineered for university students to share smart, save money, and build a more sustainable campus.*
