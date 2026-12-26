@@ -578,7 +578,7 @@ export const CreateListingWizard: React.FC<CreateListingWizardProps> = ({
                       </span>
                     </p>
                     <p className="text-[10px] mt-0.5" style={{ color: '#85899B' }}>
-                      Gradient Boosted model confidence: {Math.round((priceAiMutation.data.confidence_score || 0.95) * 100)}%
+                      Campus pricing model confidence: {Math.round((priceAiMutation.data.confidence_score || 0.95) * 100)}%
                     </p>
                   </div>
                 </div>

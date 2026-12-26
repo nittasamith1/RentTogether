@@ -3,15 +3,13 @@ from decimal import Decimal
 from django.test import TestCase
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
-from django.utils import timezone
 
 from apps.listings.models import Item
 from apps.marketplace.models import Category
-from apps.bookings.models import Booking, BookingStatusHistory
+from apps.bookings.models import Booking
 from apps.bookings.services.booking_state_machine import (
     BookingStateMachine,
     BookingPermissionError,
-    InvalidStateTransitionError,
 )
 from apps.bookings.services.booking_service import BookingService
 from apps.availability.models import ItemAvailabilityBlock

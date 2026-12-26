@@ -174,7 +174,7 @@ class StudentProfile(models.Model):
         blank=True,
         choices=[(1, '1st Year'), (2, '2nd Year'), (3, '3rd Year'), (4, '4th Year')]
     )
-    
+
     avatar = models.ImageField(upload_to="avatars/%Y/%m/", blank=True, null=True)
     avatar_url = models.URLField(max_length=500, blank=True, default="")
     bio = models.TextField(max_length=500, blank=True, default="")

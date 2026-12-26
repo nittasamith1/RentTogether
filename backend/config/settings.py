@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 from datetime import timedelta
 import dj_database_url
+from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -29,17 +30,22 @@ SECRET_KEY = os.getenv(
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.getenv('DEBUG', 'True').lower() in ('true', '1', 't')
 
-ALLOWED_HOSTS = list(set(
-    [
-        host.strip()
-        for host in os.getenv(
-            'ALLOWED_HOSTS',
-            'localhost,127.0.0.1,0.0.0.0,renttogether.onrender.com,.onrender.com,.run.app,.a.run.app'
-        ).split(',')
-        if host.strip()
-    ]
-    + ['testserver', 'localhost', '127.0.0.1', '0.0.0.0', 'renttogether.onrender.com', '.onrender.com', '.run.app', '.a.run.app']
-))
+_IS_TEST_RUN = 'test' in sys.argv
+_IS_COLLECTSTATIC = 'collectstatic' in sys.argv
+if not DEBUG and not _IS_TEST_RUN and not _IS_COLLECTSTATIC and SECRET_KEY.startswith('django-insecure-'):
+    raise ImproperlyConfigured(
+        "Production deployment requires a non-default SECRET_KEY environment variable."
+    )
+
+_default_hosts = 'localhost,127.0.0.1,0.0.0.0,renttogether.onrender.com'
+_env_hosts = [
+    host.strip()
+    for host in os.getenv('ALLOWED_HOSTS', _default_hosts).split(',')
+    if host.strip()
+]
+if DEBUG or _IS_TEST_RUN:
+    _env_hosts.extend(['testserver', 'localhost', '127.0.0.1'])
+ALLOWED_HOSTS = list(dict.fromkeys(_env_hosts))
 
 
 # Application definition
@@ -186,7 +192,16 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'
 STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
 
 MEDIA_URL = '/media/'
-MEDIA_ROOT = BASE_DIR / 'media'
+if _IS_TEST_RUN:
+    import atexit
+    import shutil
+    import tempfile
+
+    _TEST_MEDIA_DIR = tempfile.mkdtemp(prefix='renttogether_test_media_')
+    atexit.register(shutil.rmtree, _TEST_MEDIA_DIR, ignore_errors=True)
+    MEDIA_ROOT = Path(_TEST_MEDIA_DIR)
+else:
+    MEDIA_ROOT = BASE_DIR / 'media'
 
 
 # Default primary key field type
@@ -212,6 +227,9 @@ REST_FRAMEWORK = {
     'DEFAULT_THROTTLE_RATES': {
         'anon': '120/minute',
         'user': '1200/minute',
+        'auth_login': '15/minute',
+        'auth_otp': '10/minute',
+        'auth_register': '10/minute',
     },
 }
 
@@ -252,11 +270,8 @@ CORS_ALLOWED_ORIGINS = list(set(
     ]
 ))
 CORS_ALLOWED_ORIGIN_REGEXES = [
-    r"^https:\/\/.*\.vercel\.app$",
     r"^https:\/\/renttogether.*\.vercel\.app$",
     r"^https:\/\/renttogether.*\.onrender\.com$",
-    r"^https:\/\/.*\.run\.app$",
-    r"^https:\/\/.*\.a\.run\.app$",
 ]
 CORS_ALLOW_CREDENTIALS = True
 CORS_ALLOW_HEADERS = [

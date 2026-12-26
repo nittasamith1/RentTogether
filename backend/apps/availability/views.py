@@ -1,7 +1,6 @@
-from datetime import datetime
 from rest_framework import views, status, permissions
 from rest_framework.response import Response
-from django.core.exceptions import ValidationError, PermissionDenied
+from django.core.exceptions import ValidationError
 from django.shortcuts import get_object_or_404
 from django.utils.dateparse import parse_date
 
@@ -65,6 +64,14 @@ class CheckItemAvailabilityView(views.APIView):
 
     def get(self, request, item_id):
         item = get_object_or_404(Item.objects.select_related('owner__college'), id=item_id)
+
+        user_college = getattr(request.user, 'college', None)
+        item_college = getattr(item.owner, 'college', None)
+        if user_college and item_college and user_college != item_college:
+            return Response(
+                {"detail": "You cannot check resource availability outside your college campus."},
+                status=status.HTTP_403_FORBIDDEN
+            )
 
         query_serializer = CheckAvailabilityQuerySerializer(data=request.query_params)
         if not query_serializer.is_valid():
@@ -180,7 +187,7 @@ class OwnerCalendarView(views.APIView):
         elif end_date:
             qs = qs.filter(start_date__lt=end_date)
 
-        serializer = OwnerCalendarBlockSerializer(qs.order_by('start_date'), many=True)
+        serializer = OwnerCalendarBlockSerializer(qs.order_by('start_date'), many=True, context={'request': request})
         return Response({
             "count": qs.count(),
             "results": serializer.data

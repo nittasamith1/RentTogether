@@ -8,7 +8,6 @@ from rest_framework.test import APITestCase
 from apps.accounts.models import College, User
 from apps.marketplace.models import Category
 from apps.listings.models import Item
-from apps.bookings.models import Booking
 
 
 class HourlyRentalsAPITests(APITestCase):

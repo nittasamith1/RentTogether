@@ -1,8 +1,6 @@
-import os
 import numpy as np
 import pandas as pd
 from pathlib import Path
-from typing import Tuple
 
 DATASETS_DIR = Path(__file__).resolve().parent
 DATASET_CSV = DATASETS_DIR / "campus_rental_pricing.csv"
@@ -71,7 +69,7 @@ def generate_campus_rental_dataset(
 
     daily_targets = []
     for cat, cond, brand, price, age, demand, dur in zip(
-        cat_choices, cond_choices, brand_choices, orig_prices, ages, demand_scores, durations
+        cat_choices, cond_choices, brand_choices, orig_prices, ages, demand_scores, durations, strict=True
     ):
         base_rate = price * CATEGORY_BASE_RATES[cat]
         cond_mult = CONDITION_MULTIPLIERS[cond]

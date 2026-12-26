@@ -1,8 +1,8 @@
 from rest_framework import serializers
+from apps.core.media import format_media_url, resolve_item_primary_image_url
 from apps.marketplace.models import Category, Wishlist
 from apps.listings.models import Item, ItemImage
-from apps.profiles.services.reputation_service import calculate_owner_reputation, get_reputation_badge
-from apps.marketplace.services.availability_service import is_item_available
+from apps.profiles.services.reputation_service import get_reputation_badge
 
 
 class CategorySerializer(serializers.ModelSerializer):
@@ -52,16 +52,6 @@ class CategorySerializer(serializers.ModelSerializer):
         return 0
 
 
-def format_media_url(url: str, request=None) -> str:
-    if not url:
-        return ""
-    if url.startswith(('http://', 'https://', 'data:', 'blob:')):
-        return url
-    if request:
-        return request.build_absolute_uri(url)
-    return url
-
-
 class ItemImageSerializer(serializers.ModelSerializer):
     """
     Gallery photo serializer.
@@ -75,38 +65,6 @@ class ItemImageSerializer(serializers.ModelSerializer):
     def get_image_url(self, obj) -> str:
         request = self.context.get('request')
         return format_media_url(obj.image_url, request)
-
-
-class OwnerPublicSummarySerializer(serializers.Serializer):
-    """
-    Public sanitized owner profile information for rental decisions.
-    Strictly excludes sensitive phone, email, roll number, and private assets.
-    """
-    id = serializers.UUIDField(source='user.id')
-    display_name = serializers.CharField(source='user.get_full_name')
-    avatar = serializers.SerializerMethodField()
-    reputation = serializers.SerializerMethodField()
-    badge = serializers.SerializerMethodField()
-    review_count = serializers.SerializerMethodField()
-    department = serializers.CharField(default='')
-    year_of_study = serializers.IntegerField(default=1)
-
-    def get_avatar(self, obj) -> str:
-        request = self.context.get('request')
-        url = getattr(obj, 'avatar_url', '')
-        return format_media_url(url, request)
-
-    def get_reputation(self, obj) -> float:
-        score, _ = calculate_owner_reputation(obj.user_id)
-        return float(score) if score is not None else 5.0
-
-    def get_badge(self, obj) -> str:
-        score, count = calculate_owner_reputation(obj.user_id)
-        return get_reputation_badge(score, count)
-
-    def get_review_count(self, obj) -> int:
-        _, count = calculate_owner_reputation(obj.user_id)
-        return count
 
 
 class MarketplaceItemSummarySerializer(serializers.ModelSerializer):
@@ -154,13 +112,7 @@ class MarketplaceItemSummarySerializer(serializers.ModelSerializer):
         return "0.00"
 
     def get_primary_image_url(self, obj) -> str:
-        request = self.context.get('request')
-        url = obj.primary_image_url
-        if not url:
-            first_img = obj.images.filter(is_primary=True).first() or obj.images.first()
-            if first_img:
-                url = first_img.image_url
-        return format_media_url(url, request)
+        return resolve_item_primary_image_url(obj, self.context.get('request'))
 
     def get_hourly_rental_price(self, obj) -> str:
         from decimal import Decimal
@@ -249,14 +201,3 @@ class MarketplaceItemDetailSerializer(MarketplaceItemSummarySerializer):
         if request and request.user and request.user.is_authenticated:
             return request.user.id == obj.owner_id
         return False
-
-
-class WishlistEntrySerializer(serializers.ModelSerializer):
-    """
-    Serializer for items in the student's personal wishlist.
-    """
-    item = MarketplaceItemSummarySerializer(read_only=True)
-
-    class Meta:
-        model = Wishlist
-        fields = ['id', 'item', 'created_at']

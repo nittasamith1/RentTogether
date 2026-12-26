@@ -1,9 +1,8 @@
 import os
 from decimal import Decimal
 from django.core.management.base import BaseCommand
-from django.utils import timezone
 from apps.accounts.models import College, User
-from apps.profiles.models import StudentProfile, StudentVerification
+from apps.profiles.models import StudentProfile
 from apps.marketplace.models import Category
 from apps.listings.models import Item, ItemImage
 
@@ -32,7 +31,6 @@ class Command(BaseCommand):
 
         owner_user = User.objects.filter(email__iexact=primary_owner_email).first()
         peer_user = User.objects.filter(email__iexact=secondary_owner_email).first()
-        admin = User.objects.filter(is_staff=True).first()
 
         if not owner_user:
             owner_user = User.objects.create_user(

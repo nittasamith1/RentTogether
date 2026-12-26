@@ -4,10 +4,9 @@ from django.utils import timezone
 
 from apps.accounts.models import College, User
 from apps.bookings.models import Booking
-from apps.profiles.models import StudentReview, StudentProfile
+from apps.profiles.models import StudentReview
 from apps.profiles.services.reputation_service import (
     calculate_owner_reputation,
-    calculate_renter_reputation,
     get_reputation_badge,
     update_student_reputation,
 )

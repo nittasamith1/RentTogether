@@ -9,7 +9,6 @@ from apps.marketplace.serializers import (
     CategorySerializer,
     MarketplaceItemSummarySerializer,
     MarketplaceItemDetailSerializer,
-    WishlistEntrySerializer,
 )
 from apps.marketplace.services.marketplace_service import (
     get_marketplace_items_queryset,
@@ -42,7 +41,9 @@ class CategoryListView(generics.ListAPIView):
         if 'test' in sys.argv:
             return super().list(request, *args, **kwargs)
         from django.core.cache import cache
-        cache_key = 'marketplace_active_categories'
+        college_id = getattr(request.user, 'college_id', None) or 'anon'
+        user_id = request.user.id if request.user.is_authenticated else 'anon'
+        cache_key = f'marketplace_active_categories:{college_id}:{user_id}'
         data = cache.get(cache_key)
         if data is None:
             response = super().list(request, *args, **kwargs)

@@ -1,20 +1,13 @@
 import io
-import uuid
-from decimal import Decimal
 from datetime import date, timedelta
 from PIL import Image
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APITestCase
 
 from apps.accounts.models import User, College
-from apps.profiles.models import StudentVerification
 from apps.marketplace.models import Category
-from apps.listings.models import Item
-from apps.bookings.models import Booking, HandoverVerification
-from apps.bookings.services.booking_state_machine import BookingStateMachine
-from apps.bookings.services.handover_service import HandoverService
+from apps.bookings.models import Booking
 
 
 def generate_test_image(name="test.jpg", color="blue"):

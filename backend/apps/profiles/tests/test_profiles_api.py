@@ -1,4 +1,3 @@
-import uuid
 from decimal import Decimal
 from django.urls import reverse
 from django.utils import timezone
@@ -7,7 +6,6 @@ from rest_framework.test import APITestCase
 
 from apps.accounts.models import College, User
 from apps.bookings.models import Booking
-from apps.profiles.models import StudentProfile, StudentReview
 from apps.profiles.services.profile_stats_service import sync_profile_stats
 
 

@@ -4,6 +4,7 @@ from typing import List, Tuple, Any
 from django.conf import settings
 from django.core.files.storage import default_storage
 from django.core.exceptions import ValidationError
+from apps.core.validators import validate_uploaded_image
 from apps.listings.models import Item, ItemImage
 
 try:
@@ -30,31 +31,9 @@ ALLOWED_CONTENT_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/jpg']
 
 def validate_image_file(file_obj):
     """
-    Validates file size and MIME type for resource listing photographs.
+    Validates file size, extension, MIME type, and Pillow image integrity for listing photographs.
     """
-    if file_obj.size > MAX_IMAGE_SIZE_BYTES:
-        raise ValidationError(f"Image '{file_obj.name}' exceeds the 5 MB maximum size limit.")
-
-    content_type = getattr(file_obj, 'content_type', '').lower()
-    # Check by extension fallback
-    ext = os.path.splitext(file_obj.name)[1].lower()
-    allowed_exts = ['.jpg', '.jpeg', '.png', '.webp']
-
-    if content_type and content_type not in ALLOWED_CONTENT_TYPES and ext not in allowed_exts:
-        raise ValidationError(f"Image format not supported for '{file_obj.name}'. Allowed: JPEG, PNG, WebP.")
-
-
-CATEGORY_FALLBACK_IMAGES = {
-    'academic-lab': 'https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?auto=format&fit=crop&w=800&q=80',
-    'academic': 'https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?auto=format&fit=crop&w=800&q=80',
-    'electronics': 'https://images.unsplash.com/photo-1550751827-4bd374c3f58b?auto=format&fit=crop&w=800&q=80',
-    'photography': 'https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=800&q=80',
-    'sports': 'https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?auto=format&fit=crop&w=800&q=80',
-    'mechanical': 'https://images.unsplash.com/photo-1581244277943-fe4a9c777189?auto=format&fit=crop&w=800&q=80',
-    'tools': 'https://images.unsplash.com/photo-1581244277943-fe4a9c777189?auto=format&fit=crop&w=800&q=80',
-    'stationery': 'https://images.unsplash.com/photo-1581291518857-4e27b48ff24e?auto=format&fit=crop&w=800&q=80',
-    'default': 'https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=800&q=80'
-}
+    validate_uploaded_image(file_obj, max_mb=5, label=f"Image '{getattr(file_obj, 'name', '')}'")
 
 
 def upload_image_to_storage(file_obj, item_id: str, category_slug: str = "") -> Tuple[str, str]:

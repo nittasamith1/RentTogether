@@ -1,4 +1,3 @@
-import uuid
 from decimal import Decimal
 from django.test import TestCase
 from django.core.exceptions import ValidationError
@@ -7,7 +6,7 @@ from django.utils import timezone
 
 from apps.accounts.models import College, User
 from apps.bookings.models import Booking
-from apps.profiles.models import StudentProfile, StudentReview
+from apps.profiles.models import StudentReview
 
 
 class StudentProfileModelTest(TestCase):

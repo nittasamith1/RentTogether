@@ -1,5 +1,5 @@
 from decimal import Decimal
-from django.db.models import Sum, Count, Q
+from django.db.models import Sum, Count
 from apps.bookings.models import Booking
 from apps.profiles.models import StudentProfile
 from .reputation_service import (

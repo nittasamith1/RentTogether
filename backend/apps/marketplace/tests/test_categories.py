@@ -1,4 +1,3 @@
-import uuid
 from decimal import Decimal
 from django.urls import reverse
 from rest_framework import status
@@ -87,7 +86,7 @@ class CategoryCatalogTests(APITestCase):
         self.client.force_authenticate(user=self.verified_student)
         response = self.client.get(self.url)
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        
+
         slugs = [c['slug'] for c in response.data]
         self.assertIn('electronics', slugs)
         self.assertIn('academic', slugs)

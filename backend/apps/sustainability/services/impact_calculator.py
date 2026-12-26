@@ -4,11 +4,9 @@ Calculates embodied electronic/academic waste avoided, monetary savings vs retai
 and aggregate campus environmental impact metrics.
 """
 
-from decimal import Decimal
-from typing import Dict, Any, List
-from django.db.models import Sum, Count, Q
+from typing import Dict, Any
+from django.db.models import Q
 from apps.bookings.models import Booking
-from apps.listings.models import Item
 
 # Authoritative Category Embodied Waste Factor Map (kg waste avoided per completed rental)
 CATEGORY_EMBODIED_WASTE_KG = {

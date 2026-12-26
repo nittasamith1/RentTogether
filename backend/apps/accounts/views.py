@@ -1,9 +1,10 @@
 from django.conf import settings
 from rest_framework import status, views, permissions
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from apps.accounts.models import College, User
+from apps.accounts.models import User
 from apps.accounts.services import get_active_college, send_verification_otp
 from apps.accounts.serializers import (
     CollegeSerializer,
@@ -38,6 +39,8 @@ class RegisterView(views.APIView):
     and sends a 6-digit OTP to their institutional email.
     """
     permission_classes = [permissions.AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'auth_register'
 
     def post(self, request):
         serializer = StudentRegistrationSerializer(data=request.data)
@@ -65,6 +68,8 @@ class VerifyEmailView(views.APIView):
     Marks email as verified and returns JWT tokens and verification status.
     """
     permission_classes = [permissions.AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'auth_otp'
 
     def post(self, request):
         serializer = VerifyEmailOTPSerializer(data=request.data)
@@ -91,6 +96,8 @@ class ResendOTPView(views.APIView):
     Resends a fresh 6-digit OTP with a 60-second cooldown protection.
     """
     permission_classes = [permissions.AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'auth_otp'
 
     def post(self, request):
         serializer = ResendOTPSerializer(data=request.data)
@@ -116,6 +123,8 @@ class LoginView(views.APIView):
     Enforces email verification and college identity verification before issuing tokens.
     """
     permission_classes = [permissions.AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'auth_login'
 
     def post(self, request):
         serializer = LoginSerializer(data=request.data)
@@ -176,6 +185,8 @@ class PasswordResetRequestView(views.APIView):
     Sends a 6-digit password reset OTP to verified student email.
     """
     permission_classes = [permissions.AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'auth_otp'
 
     def post(self, request):
         serializer = PasswordResetRequestSerializer(data=request.data)
@@ -200,6 +211,8 @@ class PasswordResetConfirmView(views.APIView):
     Verifies OTP and resets student password.
     """
     permission_classes = [permissions.AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'auth_otp'
 
     def post(self, request):
         serializer = PasswordResetConfirmSerializer(data=request.data)

@@ -79,7 +79,7 @@ class BlockedItemsExclusionTests(APITestCase):
     def test_owner_blocked_item_is_excluded_from_marketplace(self):
         """When owner creates an active block, item is excluded from marketplace."""
         today = timezone.now().date()
-        block = ItemAvailabilityBlock.objects.create(
+        ItemAvailabilityBlock.objects.create(
             item=self.item,
             start_date=today,
             end_date=today + timedelta(days=5),

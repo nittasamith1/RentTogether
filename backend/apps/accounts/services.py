@@ -80,8 +80,8 @@ def send_verification_otp(user: User) -> EmailOTP:
         f"The RentTogether Team ({user.college.name if user.college else 'Campus Network'})"
     )
 
-    print(f"\n=========================================\n[RENTTOGETHER OTP] For {user.email}: {raw_otp}\n=========================================\n", flush=True)
-    logger.info(f"[RENTTOGETHER OTP] For {user.email}: {raw_otp}")
+    if getattr(settings, 'DEBUG', False):
+        logger.debug("Issued verification OTP for %s", user.email)
 
     from_email = getattr(settings, 'DEFAULT_FROM_EMAIL', None) or 'RentTogether <noreply@renttogether.edu>'
     try:

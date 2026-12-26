@@ -207,7 +207,7 @@ class EmailOTP(models.Model):
 
         # Increment attempt count
         self.attempt_count += 1
-        
+
         if check_password(raw_otp.strip(), self.otp_hash):
             self.is_used = True
             self.save(update_fields=['attempt_count', 'is_used'])

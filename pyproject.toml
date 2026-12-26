@@ -1,0 +1,30 @@
+[project]
+name = "renttogether-backend"
+version = "1.0.0"
+description = "Intra-campus peer-to-peer resource sharing backend powered by Django REST Framework."
+requires-python = ">=3.12"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 110
+src = ["backend"]
+exclude = [
+    ".venv",
+    "**/migrations/**",
+    "backend/staticfiles",
+    "backend/media",
+    "frontend",
+]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B"]
+ignore = [
+    "E501",  # Line length enforced progressively across long existing docstrings/SQL strings
+    "B008",  # Standard function calls in default args
+    "B904",  # Explicit exception chaining optional in legacy DRF handlers
+]
+
+[tool.ruff.lint.per-file-ignores]
+"backend/tests/benchmark_concurrency.py" = ["E402"]
+"backend/config/settings.py" = ["E402"]
+"backend/apps/*/apps.py" = ["F401"]

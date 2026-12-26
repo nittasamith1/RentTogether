@@ -118,8 +118,8 @@ export const ItemDetailModal: React.FC<ItemDetailModalProps> = ({
       await queryClient.invalidateQueries({ queryKey: ['my-listings'] });
       await queryClient.invalidateQueries({ queryKey: ['marketplace-items'] });
       await queryClient.invalidateQueries({ queryKey: ['marketplace-categories'] });
-    } catch (err: any) {
-      console.error('Failed to update listing status', err);
+    } catch {
+      // Query invalidation state handles fallback gracefully
     } finally {
       setIsTogglingStatus(false);
     }

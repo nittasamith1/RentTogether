@@ -14,9 +14,7 @@ from apps.fraud_management.services import (
     extract_listing_risk_signals,
     evaluate_listing_risk,
     evaluate_cancellation_risk,
-    compute_image_dhash,
     compute_hamming_distance,
-    get_fraud_model,
 )
 
 User = get_user_model()
@@ -39,11 +37,11 @@ class FraudDetectionPhase12Tests(APITestCase):
 
         # Standard Verified Student Owner
         self.student = User.objects.create_user(
-            email="samith.student@aditya.ac.in",
-            username="samith_student",
+            email="test.student@aditya.ac.in",
+            username="test_student",
             password="StrongPassword123!",
-            first_name="Samith",
-            last_name="Nitta",
+            first_name="Test",
+            last_name="Student",
             email_verified=True,
             is_college_verified=True,
         )

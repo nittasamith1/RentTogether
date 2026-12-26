@@ -1,5 +1,4 @@
 import time
-from decimal import Decimal
 from django.urls import reverse
 from rest_framework import status
 from rest_framework.test import APITestCase
@@ -9,7 +8,6 @@ from apps.accounts.models import College, User
 from apps.marketplace.models import Category
 from ml_engine.services.pricing_service import (
     predict_fair_price,
-    predict_fair_rental_price,
     get_model,
     PRIMARY_MODEL_PATH,
     METADATA_PATH,
@@ -248,9 +246,7 @@ class PricingEnginePhase10IntegrationAPITests(APITestCase):
         # Warmup
         self.client.post(self.v1_ai_url, payload, format="json")
 
-        t0 = time.perf_counter()
         response = self.client.post(self.v1_ai_url, payload, format="json")
-        elapsed_ms = (time.perf_counter() - t0) * 1000
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         # Verify ML internal latency

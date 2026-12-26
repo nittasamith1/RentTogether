@@ -1,7 +1,6 @@
-from datetime import date, timedelta
+from datetime import timedelta
 from decimal import Decimal
 from django.test import TestCase
-from django.core.exceptions import ValidationError
 from django.utils import timezone
 
 from apps.accounts.models import College, User

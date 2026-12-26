@@ -509,7 +509,7 @@ export const DialogProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           {toasts.map((t) => {
             let icon = <Info className="w-4 h-4 text-[#3A6BB5]" />;
             let border = '#BFDBFE';
-            let bg = '#FFFFFF';
+            const bg = '#FFFFFF';
 
             if (t.type === 'success') {
               icon = <CheckCircle2 className="w-4 h-4 text-[#42A879]" />;

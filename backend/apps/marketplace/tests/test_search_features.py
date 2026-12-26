@@ -6,7 +6,6 @@ from rest_framework import status
 from rest_framework.test import APIClient
 
 from apps.accounts.models import User, College
-from apps.profiles.models import StudentProfile
 from apps.marketplace.models import Category, Wishlist
 from apps.listings.models import Item
 from apps.bookings.models import Booking
@@ -149,7 +148,7 @@ class GlobalSearchFeatureTests(TestCase):
     def test_my_rentals_search(self):
         """Renter can search bookings by item title or status."""
         self.client.force_authenticate(user=self.alice)
-        booking = Booking.objects.create(
+        Booking.objects.create(
             item=self.calc_item,
             owner=self.bob,
             renter=self.alice,

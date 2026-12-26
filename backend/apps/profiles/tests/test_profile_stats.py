@@ -4,7 +4,6 @@ from django.utils import timezone
 
 from apps.accounts.models import College, User
 from apps.bookings.models import Booking
-from apps.profiles.models import StudentProfile
 from apps.profiles.services.profile_stats_service import (
     calculate_owner_stats,
     calculate_renter_stats,

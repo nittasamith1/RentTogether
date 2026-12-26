@@ -32,6 +32,13 @@ db.sqlite3-journal
 media/
 staticfiles/
 
+# Test & lint caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
 # Node / Frontend
 node_modules/
 npm-debug.log*
@@ -40,14 +47,19 @@ yarn-error.log*
 .pnpm-debug.log*
 dist/
 dist-ssr/
+coverage/
+.vite/
 *.local
 
 # Environment variables
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
 backend/.env
 frontend/.env
+frontend/.env.*
+!frontend/.env.example
+!frontend/.env.production
 
 # IDE & OS
 .vscode/

@@ -1,16 +1,15 @@
-from decimal import Decimal
-from django.db.models import Count, Q, Exists, OuterRef, F
-from django.db.models.functions import Coalesce
+from decimal import Decimal, InvalidOperation
+from django.db.models import Count, Q, Exists, OuterRef
 from django.core.exceptions import ValidationError
-from django.shortcuts import get_object_or_404
 from django.http import Http404
 from django.utils import timezone
 
 from apps.listings.models import Item
-from apps.marketplace.models import Wishlist, Category
+from apps.marketplace.models import Wishlist
 from apps.bookings.models import Booking
 from apps.availability.models import ItemAvailabilityBlock
-from .search_service import apply_full_text_search
+from django.db.models.functions import Coalesce
+from apps.marketplace.services.search_service import apply_full_text_search
 from .availability_service import filter_available_items, is_item_available
 
 
@@ -71,7 +70,7 @@ def get_marketplace_items_queryset(user, params: dict):
             if min_val < 0:
                 raise ValidationError("Minimum price cannot be negative.")
             qs = qs.filter(daily_rental_price__gte=min_val)
-        except (ValueError, TypeError):
+        except (ValueError, TypeError, InvalidOperation):
             raise ValidationError("Invalid min_price value.")
 
     if max_price is not None and str(max_price).strip() != '':
@@ -83,7 +82,7 @@ def get_marketplace_items_queryset(user, params: dict):
                 if max_val < Decimal(str(min_price)):
                     raise ValidationError("Maximum price must be greater than or equal to minimum price.")
             qs = qs.filter(daily_rental_price__lte=max_val)
-        except (ValueError, TypeError):
+        except (ValueError, TypeError, InvalidOperation):
             raise ValidationError("Invalid max_price value.")
 
     # 4. Condition Filter
@@ -119,7 +118,7 @@ def get_marketplace_items_queryset(user, params: dict):
         try:
             rating_val = Decimal(str(min_rating))
             qs = qs.filter(owner__profile__reputation_as_owner__gte=rating_val)
-        except (ValueError, TypeError):
+        except (ValueError, TypeError, InvalidOperation):
             pass
 
     # Annotations: Wishlist status & Completed rental counts
@@ -218,7 +217,7 @@ def get_item_detail(user, item_id: str) -> dict:
     ).exclude(id=item.id).exclude(id__in=owner_blocked_item_ids)
     if user and user.is_authenticated:
         related_qs = related_qs.exclude(owner_id=user.id)
-    related_items = related_qs.select_related('owner', 'category')[:4]
+    related_items = related_qs.select_related('owner', 'category', 'owner__profile').prefetch_related('images')[:4]
 
     return {
         "item": item,

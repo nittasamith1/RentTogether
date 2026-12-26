@@ -68,8 +68,7 @@ export const ProfilePage: React.FC = () => {
         const revs = await profileService.getStudentReviews(peerId);
         setReviews(revs.results || []);
       }
-    } catch (err) {
-      console.error('Failed to load profile from database:', err);
+    } catch {
       // Clean error/empty state - never invent fake fallback data
       if (isOwnProfile) {
         setDetailedProfile(null);

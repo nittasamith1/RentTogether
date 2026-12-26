@@ -6,7 +6,7 @@ from django.core.exceptions import ValidationError, PermissionDenied
 from django.http import Http404
 from django.utils import timezone
 
-from apps.listings.models import Item, ItemImage
+from apps.listings.models import Item
 from apps.marketplace.models import Category
 from apps.bookings.models import Booking
 from apps.listings.services.image_service import process_and_save_item_images
@@ -177,9 +177,6 @@ def update_listing(owner, item_id: str, data: Dict[str, Any]) -> Item:
     Protects existing bookings from price alteration or commitment invalidation.
     """
     item = get_owner_listing_detail(owner, item_id)
-
-    # Check for active bookings
-    has_active_bookings = item.bookings.filter(status__in=CONFLICTING_BOOKING_STATUSES).exists()
 
     # Updatable fields
     editable_fields = [

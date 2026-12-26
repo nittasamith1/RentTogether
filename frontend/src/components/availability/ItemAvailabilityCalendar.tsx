@@ -194,7 +194,7 @@ export const ItemAvailabilityCalendar: React.FC<ItemAvailabilityCalendarProps> =
       // Check if any date in between is unavailable
       const start = new Date(selectedStartDate + 'T00:00:00');
       const targetEnd = new Date(dayStr + 'T00:00:00');
-      let cur = new Date(start);
+      const cur = new Date(start);
       let hasConflict = false;
 
       // Note: [start_date, end_date) - dayStr itself is exclusive checkout day!
@@ -330,7 +330,7 @@ export const ItemAvailabilityCalendar: React.FC<ItemAvailabilityCalendarProps> =
 
           let cellBg = '#FFF8ED';
           let textColor = '#303653';
-          let borderStyle = '1px solid transparent';
+          const borderStyle = '1px solid transparent';
           let cursorStyle = 'pointer';
 
           if (isStart || isEnd) {

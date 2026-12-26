@@ -6,7 +6,6 @@ Replaces heavy Scikit-learn IsolationForest pipeline to keep memory strictly und
 """
 
 import logging
-from decimal import Decimal
 from apps.fraud_management.services.feature_extractor import (
     extract_listing_risk_signals,
 )

@@ -1,55 +1,31 @@
-version: '3.8'
-
 services:
-  redis:
-    image: redis:7-alpine
-    container_name: renttogether_redis
-    ports:
-      - "6379:6379"
-    restart: unless-stopped
-
-  web:
+  backend:
     build:
-      context: .
+      context: ./backend
       dockerfile: Dockerfile
     container_name: renttogether_api
-    command: gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 3 --threads 2
-    volumes:
-      - ./backend:/app
     ports:
-      - "8000:8000"
+      - "8000:8080"
+    env_file:
+      - ./backend/.env
     environment:
-      - DEBUG=True
-      - REDIS_URL=redis://redis:6379/0
+      - PORT=8080
       - DJANGO_SETTINGS_MODULE=config.settings
-    depends_on:
-      - redis
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
     restart: unless-stopped
 
-  celery_worker:
+  frontend:
     build:
-      context: .
+      context: ./frontend
       dockerfile: Dockerfile
-    container_name: renttogether_worker
-    command: celery -A config worker --loglevel=info
-    environment:
-      - REDIS_URL=redis://redis:6379/0
-      - DJANGO_SETTINGS_MODULE=config.settings
+    container_name: renttogether_web
+    ports:
+      - "5173:80"
     depends_on:
-      - redis
-      - web
-    restart: unless-stopped
-
-  celery_beat:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    container_name: renttogether_beat
-    command: celery -A config beat --loglevel=info
-    environment:
-      - REDIS_URL=redis://redis:6379/0
-      - DJANGO_SETTINGS_MODULE=config.settings
-    depends_on:
-      - redis
-      - web
+      backend:
+        condition: service_healthy
     restart: unless-stopped

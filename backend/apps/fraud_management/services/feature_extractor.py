@@ -4,7 +4,6 @@ Extracts behavioral, pricing, image perceptual, and account signals for ML infer
 """
 
 from datetime import timedelta
-from decimal import Decimal
 from django.utils import timezone
 from django.db.models import Q
 

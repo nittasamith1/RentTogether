@@ -1,5 +1,5 @@
 import logging
-from datetime import date, timedelta
+from datetime import timedelta
 from django.utils import timezone
 
 try:
@@ -14,7 +14,7 @@ except ImportError:
             return decorator(args[0])
         return decorator
 
-from apps.bookings.models import Booking, BookingStatusHistory, HandoverVerification, HandoverVerificationEvent
+from apps.bookings.models import Booking, BookingStatusHistory
 from apps.bookings.services.booking_state_machine import BookingStateMachine
 from apps.notifications.services import send_notification
 from apps.notifications.models import Notification

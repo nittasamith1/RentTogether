@@ -1,4 +1,3 @@
-from decimal import Decimal
 from django.utils import timezone
 from django.shortcuts import get_object_or_404
 from django.db.models import Q, Sum, Count
@@ -230,7 +229,6 @@ class AdminResolveDisputeView(views.APIView):
 
         decision = serializer.validated_data['resolution_decision']
         admin_notes = serializer.validated_data['admin_notes']
-        refund_amount = serializer.validated_data.get('refund_amount', Decimal('0.00'))
 
         dispute.status = Dispute.STATUS_RESOLVED
         dispute.resolution_decision = decision
@@ -311,11 +309,12 @@ class StudentDisputeCreateListView(views.APIView):
 
         # Mark booking as disputed
         booking = dispute.booking
+        previous_status = booking.status
         booking.status = Booking.STATUS_DISPUTED
         booking.save(update_fields=['status', 'updated_at'])
         BookingStatusHistory.objects.create(
             booking=booking,
-            previous_status=Booking.STATUS_ACTIVE,
+            previous_status=previous_status,
             new_status=Booking.STATUS_DISPUTED,
             reason=f"Student opened dispute: {dispute.issue_type} - {dispute.description[:100]}",
             changed_by=request.user

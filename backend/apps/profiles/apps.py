@@ -6,5 +6,5 @@ class ProfilesConfig(AppConfig):
     verbose_name = 'Student Profiles'
 
     def ready(self):
-        import apps.profiles.signals
+        import apps.profiles.signals  # noqa: F401
 

@@ -7,7 +7,6 @@ from apps.administration.views import (
     AdminVerifyStudentView,
     AdminDisputeListView,
     AdminResolveDisputeView,
-    StudentDisputeCreateListView,
     AdminPlatformAnalyticsView,
 )
 

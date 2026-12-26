@@ -3,7 +3,7 @@ from typing import Optional, Tuple, List, Union
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
-from django.core.exceptions import ValidationError, PermissionDenied
+from django.core.exceptions import ValidationError
 
 from apps.availability.models import ItemAvailabilityBlock
 from apps.listings.models import Item
@@ -66,7 +66,7 @@ class AvailabilityService:
         )
         if item:
             qs = qs.filter(item=item)
-        
+
         count, _ = qs.delete()
         return count
 
@@ -235,7 +235,7 @@ class AvailabilityService:
         Uses select_for_update() row locking to guarantee serialization.
         """
         item = Item.objects.select_for_update(of=('self',)).get(id=booking.item_id)
-        
+
         # Normalize datetimes and dates
         start_date = booking.start_date
         end_date = booking.end_date

@@ -12,7 +12,6 @@ from apps.bookings.models import Booking
 from apps.sustainability.services.impact_calculator import (
     get_category_waste_factor,
     calculate_student_impact,
-    calculate_campus_impact,
 )
 
 User = get_user_model()
@@ -86,7 +85,7 @@ class SustainabilityImpactPhase14Tests(APITestCase):
 
         # Complete a 2-day rental (Rental fee: ₹30, Retail: ₹1,200 -> Saved: ₹1,170)
         now = timezone.now().date()
-        booking = Booking.objects.create(
+        Booking.objects.create(
             booking_code=f"RT-ECO-{uuid.uuid4().hex[:6].upper()}",
             item=calculator_item,
             item_title=calculator_item.title,

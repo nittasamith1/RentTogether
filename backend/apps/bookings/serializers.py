@@ -1,5 +1,7 @@
 from datetime import timedelta
 from rest_framework import serializers
+from apps.core.media import resolve_item_primary_image_url
+from apps.core.validators import validate_safe_image_url
 from apps.bookings.models import Booking, BookingStatusHistory
 
 
@@ -106,8 +108,7 @@ class BookingSummarySerializer(serializers.ModelSerializer):
 
     def get_item_thumbnail(self, obj):
         if hasattr(obj, 'item') and obj.item:
-            primary_img = obj.item.images.filter(is_primary=True).first() or obj.item.images.first()
-            return primary_img.image_url if primary_img else None
+            return resolve_item_primary_image_url(obj.item, self.context.get('request')) or None
         return None
 
     def get_owner_name(self, obj):
@@ -129,8 +130,12 @@ class BookingSummarySerializer(serializers.ModelSerializer):
         request = self.context.get('request')
         if not request or not request.user.is_authenticated:
             return False
-        from apps.profiles.models import StudentReview
-        return StudentReview.objects.filter(booking=obj, reviewer=request.user).exists()
+        if 'reviewed_booking_ids' not in self.context:
+            from apps.profiles.models import StudentReview
+            self.context['reviewed_booking_ids'] = set(
+                StudentReview.objects.filter(reviewer=request.user).values_list('booking_id', flat=True)
+            )
+        return obj.id in self.context['reviewed_booking_ids']
 
 
 class BookingDetailSerializer(BookingSummarySerializer):
@@ -252,5 +257,8 @@ class HandoverEvidenceSerializer(serializers.Serializer):
     stage = serializers.ChoiceField(choices=['PICKUP', 'RETURN'])
     image_url = serializers.CharField(max_length=500)
     caption = serializers.CharField(required=False, allow_blank=True, default="")
+
+    def validate_image_url(self, value):
+        return validate_safe_image_url(value)
 
 

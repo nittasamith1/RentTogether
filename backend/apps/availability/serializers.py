@@ -1,7 +1,7 @@
 from rest_framework import serializers
 from django.utils import timezone
 from apps.availability.models import ItemAvailabilityBlock
-from apps.listings.models import Item
+from apps.core.media import resolve_item_primary_image_url
 
 
 class ItemAvailabilityPublicSerializer(serializers.ModelSerializer):
@@ -99,8 +99,7 @@ class OwnerCalendarBlockSerializer(serializers.ModelSerializer):
         ]
 
     def get_item_thumbnail(self, obj):
-        primary_img = obj.item.images.filter(is_primary=True).first() or obj.item.images.first()
-        return primary_img.image_url if primary_img else None
+        return resolve_item_primary_image_url(getattr(obj, 'item', None), self.context.get('request')) or None
 
     def get_booking_id(self, obj):
         return str(obj.booking_reference_id) if obj.booking_reference_id else None

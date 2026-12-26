@@ -2,8 +2,6 @@ from datetime import date, timedelta
 from decimal import Decimal
 from django.test import TestCase
 from django.contrib.auth import get_user_model
-from django.core.exceptions import ValidationError
-from django.utils import timezone
 
 from apps.listings.models import Item
 from apps.marketplace.models import Category
@@ -204,7 +202,7 @@ class HandoverVerificationTests(TestCase):
         # Security deposit is NOT prematurely refunded; still awaiting owner inspection
         booking.refresh_from_db()
         self.assertEqual(booking.status, Booking.STATUS_RETURNED_PENDING_INSPECTION)
-        
+
         # Complete inspection finishes deposit refund
         BookingStateMachine.complete_inspection(
             booking_id=str(booking.id),

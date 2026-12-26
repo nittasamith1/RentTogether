@@ -12,6 +12,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { useProfile } from '../hooks/useProfile';
 import { useMyRentals } from '../hooks/useBookings';
+import { useMyImpact } from '../hooks/useSustainability';
 
 export const AnalyticsPage: React.FC = () => {
   const navigate = useNavigate();
@@ -21,8 +22,24 @@ export const AnalyticsPage: React.FC = () => {
   // Real Queries
   const { data: profile } = useProfile();
   const { data: rentalsData } = useMyRentals();
+  const { data: impactData } = useMyImpact();
 
-  const [timeRange, setTimeRange] = useState<'WEEKLY' | 'MONTHLY' | 'SEMESTER'>('WEEKLY');
+  const [timeRange, setTimeRange] = useState<'WEEKLY' | 'MONTHLY' | 'SEMESTER'>('SEMESTER');
+
+  const filteredRentals = useMemo(() => {
+    if (!rentalsData?.results) return [];
+    const now = Date.now();
+    const daysByRange: Record<typeof timeRange, number> = {
+      WEEKLY: 7,
+      MONTHLY: 30,
+      SEMESTER: 180,
+    };
+    const cutoff = now - daysByRange[timeRange] * 24 * 60 * 60 * 1000;
+    return rentalsData.results.filter((r) => {
+      const ts = r.created_at ? new Date(r.created_at).getTime() : 0;
+      return ts >= cutoff;
+    });
+  }, [rentalsData, timeRange]);
 
   // Calculations from real backend records
   const totalEarnings = useMemo(() => {
@@ -30,24 +47,23 @@ export const AnalyticsPage: React.FC = () => {
   }, [profile]);
 
   const totalExpenses = useMemo(() => {
-    if (!rentalsData?.results) return 0;
-    return rentalsData.results
+    return filteredRentals
       .filter((r) => r.status === 'COMPLETED' || r.status === 'ACTIVE' || r.status === 'PAID_CONFIRMED')
       .reduce((sum, r) => sum + parseFloat(r.total_rental_fee || '0'), 0);
-  }, [rentalsData]);
+  }, [filteredRentals]);
 
   const totalSavings = useMemo(() => {
-    return Math.round(Number(profile?.total_savings_inr || 0));
-  }, [profile]);
+    return Math.round(Number(impactData?.money_saved_inr ?? profile?.total_savings_inr ?? 0));
+  }, [impactData, profile]);
 
   const netCashflow = totalEarnings - totalExpenses;
 
   const itemsLentCount = profile?.total_items_lent || 0;
-  const itemsBorrowedCount = profile?.total_items_borrowed || 0;
+  const itemsBorrowedCount = impactData?.completed_rentals ?? (profile?.total_items_borrowed || 0);
   const totalTransactions = itemsLentCount + itemsBorrowedCount;
 
-  // Real sustainability impact calculation (approx 2.5 kg CO2 avoided per peer reused resource)
-  const co2AvoidedKg = (totalTransactions * 2.5).toFixed(1);
+  // Authoritative sustainability impact from /api/v1/sustainability/my-impact/
+  const co2AvoidedKg = Number(impactData?.co2_saved_kg ?? 0).toFixed(1);
 
   const hasActivity = totalTransactions > 0 || totalEarnings > 0 || totalExpenses > 0;
 
@@ -290,7 +306,7 @@ export const AnalyticsPage: React.FC = () => {
                   </div>
                 </div>
                 <p className="text-xs text-[#85899B]">
-                  All transactions verified through RentTogether campus escrow and physical inspection.
+                  All transactions verified through RentTogether in-person OTP/QR campus handovers.
                 </p>
               </div>
             )}

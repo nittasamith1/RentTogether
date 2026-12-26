@@ -87,6 +87,25 @@ class CreateDisputeSerializer(serializers.ModelSerializer):
         if user not in (booking.renter, booking.owner):
             raise serializers.ValidationError({"booking_id": "You are not an authorized party for this rental agreement."})
 
+        disputable_statuses = {
+            Booking.STATUS_PAID_CONFIRMED,
+            Booking.STATUS_ACTIVE,
+            Booking.STATUS_RETURNED_PENDING_INSPECTION,
+            Booking.STATUS_OVERDUE,
+        }
+        if booking.status not in disputable_statuses:
+            raise serializers.ValidationError(
+                {"booking_id": f"Disputes cannot be raised for bookings in status '{booking.status}'."}
+            )
+
+        evidence_urls = attrs.get('evidence_image_urls') or []
+        if evidence_urls:
+            from apps.core.validators import validate_safe_image_url
+            validated_urls = []
+            for raw_url in evidence_urls:
+                validated_urls.append(validate_safe_image_url(str(raw_url)))
+            attrs['evidence_image_urls'] = validated_urls
+
         attrs['booking'] = booking
         attrs['raised_by'] = user
         attrs['against_user'] = booking.owner if user == booking.renter else booking.renter

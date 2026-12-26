@@ -4,8 +4,7 @@ Serves personalized listings based on student rental history & wishlists.
 Falls back to cold-start top-rated department picks for new students.
 """
 
-from typing import List, Dict, Any
-from django.db.models import Q
+from typing import Dict, Any
 from apps.listings.models import Item
 from apps.bookings.models import Booking
 

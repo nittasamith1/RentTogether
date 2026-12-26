@@ -4,7 +4,7 @@ from rest_framework.pagination import PageNumberPagination
 from django.shortcuts import get_object_or_404
 
 from apps.accounts.models import User
-from apps.profiles.models import StudentProfile, StudentVerification, StudentReview
+from apps.profiles.models import StudentProfile, StudentReview
 from apps.profiles.serializers import (
     StudentProfileSerializer,
     StudentProfileUpdateSerializer,
@@ -120,7 +120,7 @@ class PublicReviewListView(generics.ListAPIView):
         target_user = get_object_or_404(User, id=student_id)
         qs = StudentReview.objects.filter(
             reviewee=target_user
-        ).select_related('reviewer', 'reviewee', 'booking').order_by('-created_at')
+        ).select_related('reviewer', 'reviewer__profile', 'reviewee', 'booking').order_by('-created_at')
 
         review_type = self.request.query_params.get('type') or self.request.query_params.get('review_type')
         if review_type:
@@ -138,33 +138,49 @@ class VerificationStatusView(views.APIView):
     permission_classes = [permissions.AllowAny]
 
     def get(self, request):
-        user = None
         if request.user and request.user.is_authenticated:
             user = request.user
-        else:
-            email = request.query_params.get('email', '').strip().lower()
-            if email:
-                user = User.objects.filter(email=email).first()
+            verification = getattr(user, 'verification', None)
+            if not verification:
+                return Response(
+                    {
+                        "email": user.email,
+                        "verification_status": "NOT_SUBMITTED",
+                        "detail": "No student verification application has been submitted yet."
+                    },
+                    status=status.HTTP_200_OK
+                )
+            serializer = StudentVerificationSerializer(verification)
+            return Response(serializer.data, status=status.HTTP_200_OK)
 
-        if not user:
+        email = request.query_params.get('email', '').strip().lower()
+        if not email:
             return Response(
                 {"detail": "Authentication credentials were not provided, or invalid email parameter."},
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-        verification = getattr(user, 'verification', None)
+        user = User.objects.select_related('college').filter(email=email).first()
+        verification = getattr(user, 'verification', None) if user else None
         if not verification:
             return Response(
                 {
-                    "email": user.email,
-                    "verification_status": "NOT_SUBMITTED",
-                    "detail": "No student verification application has been submitted yet."
+                    "verification_status": "PENDING",
+                    "rejection_reason": "",
+                    "college_name": user.college.name if (user and user.college) else "",
                 },
                 status=status.HTTP_200_OK
             )
 
-        serializer = StudentVerificationSerializer(verification)
-        return Response(serializer.data, status=status.HTTP_200_OK)
+        # Unauthenticated onboarding check: return status only, never expose PII or ID card URLs
+        return Response(
+            {
+                "verification_status": verification.verification_status,
+                "rejection_reason": verification.rejection_reason if verification.verification_status == "REJECTED" else "",
+                "college_name": verification.college.name if verification.college else "",
+            },
+            status=status.HTTP_200_OK
+        )
 
 
 class VerificationResubmitView(views.APIView):

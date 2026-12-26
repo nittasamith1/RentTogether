@@ -2,11 +2,11 @@ import hmac
 import hashlib
 import secrets
 from datetime import timedelta
-from typing import Tuple, Dict, Any, Optional
+from typing import Dict, Any
 from django.db import transaction
 from django.utils import timezone
 from django.conf import settings
-from django.core.exceptions import ValidationError, PermissionDenied
+from django.core.exceptions import ValidationError
 
 from apps.bookings.models import (
     Booking,
@@ -19,7 +19,6 @@ from apps.bookings.services.booking_state_machine import (
     InvalidStateTransitionError,
     BookingPermissionError,
 )
-from apps.notifications.services import send_notification
 
 
 class HandoverSecurityError(Exception):
@@ -42,7 +41,7 @@ class HandoverService:
     @classmethod
     def hash_secret(cls, raw_secret: str) -> str:
         """Computes keyed HMAC SHA-256 hash of a secret credential."""
-        key = getattr(settings, 'SECRET_KEY', 'renttogether-handover-key').encode('utf-8')
+        key = settings.SECRET_KEY.encode('utf-8')
         return hmac.new(key, raw_secret.strip().encode('utf-8'), hashlib.sha256).hexdigest()
 
     @classmethod
@@ -72,22 +71,10 @@ class HandoverService:
 
         # Determine Stage & Authorization
         if booking.status == Booking.STATUS_PAID_CONFIRMED:
-            stage = 'PICKUP'
             if user != booking.owner and not getattr(user, 'is_staff', False):
                 raise BookingPermissionError("Only the equipment owner can retrieve the Pickup Pass.")
-            
-            # Check existing valid credentials
-            if (
-                not force_regenerate
-                and verification.pickup_token_expires_at
-                and verification.pickup_token_expires_at > now
-                and verification.pickup_qr_token_hash
-                and not verification.pickup_verified
-            ):
-                # Cannot recover raw OTP from hash; if expired or not yet cached, generate fresh
-                pass
 
-            # Generate fresh pickup credentials
+            # Generate fresh pickup credentials (raw OTP/token cannot be recovered from hash)
             raw_otp = f"{secrets.randbelow(1000000):06d}"
             raw_token = secrets.token_urlsafe(32)
             expires_at = now + timedelta(minutes=cls.TOKEN_VALIDITY_MINUTES)
@@ -122,7 +109,6 @@ class HandoverService:
             }
 
         elif booking.status == Booking.STATUS_ACTIVE:
-            stage = 'RETURN'
             if user != booking.renter and not getattr(user, 'is_staff', False):
                 raise BookingPermissionError("Only the renter can retrieve the Return Pass.")
 

@@ -2,9 +2,9 @@
 RentTogether URL Configuration — Phase 02 Foundation & Auth
 """
 from django.contrib import admin
-from django.urls import path, include
+from django.urls import path, include, re_path
 from django.conf import settings
-from django.conf.urls.static import static
+from django.views.static import serve
 from rest_framework_simplejwt.views import TokenRefreshView
 
 from config.health import HealthCheckView
@@ -77,9 +77,6 @@ urlpatterns = [
     path('api/admin/', include('apps.fraud_management.urls')),
     path('api/v1/fraud/', include('apps.fraud_management.urls')),
 ]
-
-from django.views.static import serve
-from django.urls import re_path
 
 urlpatterns += [
     re_path(r'^media/(?P<path>.*)$', serve, {'document_root': settings.MEDIA_ROOT}),

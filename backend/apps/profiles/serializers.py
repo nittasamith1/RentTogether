@@ -1,10 +1,10 @@
 import os
-from decimal import Decimal
 from rest_framework import serializers
 from django.core.exceptions import ValidationError as DjangoValidationError
 import cloudinary.uploader
 
 from apps.accounts.serializers import UserSummarySerializer
+from apps.core.validators import validate_uploaded_image
 from apps.profiles.models import StudentProfile, StudentVerification, StudentReview
 from apps.profiles.validators import (
     validate_student_phone_number,
@@ -131,7 +131,7 @@ class StudentProfileSerializer(serializers.ModelSerializer):
     user = UserSummarySerializer(read_only=True)
     college_name = serializers.CharField(source='college.name', read_only=True)
     college_code = serializers.CharField(source='college.code', read_only=True)
-    
+
     owner_stats = serializers.SerializerMethodField()
     renter_stats = serializers.SerializerMethodField()
     owner_badge = serializers.SerializerMethodField()
@@ -264,6 +264,7 @@ class StudentProfileUpdateSerializer(serializers.ModelSerializer):
             'avatar_url',
             'preferred_pickup_spots',
         ]
+        read_only_fields = ['avatar_url']
 
     def validate_phone_number(self, value):
         validate_student_phone_number(value)
@@ -322,7 +323,7 @@ class PublicStudentProfileSerializer(serializers.Serializer):
     department = serializers.CharField()
     year_of_study = serializers.IntegerField()
     is_verified = serializers.BooleanField()
-    
+
     # Reputation & Reviews
     owner_reputation = serializers.SerializerMethodField()
     owner_badge = serializers.SerializerMethodField()
@@ -336,28 +337,40 @@ class PublicStudentProfileSerializer(serializers.Serializer):
     member_since = serializers.DateTimeField(source='user.date_joined')
     recent_reviews = serializers.SerializerMethodField()
 
+    def _owner_rep(self, obj):
+        cache = self.context.setdefault('_owner_rep_cache', {})
+        if obj.user_id not in cache:
+            cache[obj.user_id] = calculate_owner_reputation(obj.user_id)
+        return cache[obj.user_id]
+
+    def _renter_rep(self, obj):
+        cache = self.context.setdefault('_renter_rep_cache', {})
+        if obj.user_id not in cache:
+            cache[obj.user_id] = calculate_renter_reputation(obj.user_id)
+        return cache[obj.user_id]
+
     def get_owner_reputation(self, obj):
-        score, _ = calculate_owner_reputation(obj.user_id)
+        score, _ = self._owner_rep(obj)
         return float(score) if score is not None else None
 
     def get_owner_badge(self, obj):
-        score, count = calculate_owner_reputation(obj.user_id)
+        score, count = self._owner_rep(obj)
         return get_reputation_badge(score, count)
 
     def get_owner_review_count(self, obj):
-        _, count = calculate_owner_reputation(obj.user_id)
+        _, count = self._owner_rep(obj)
         return count
 
     def get_renter_reputation(self, obj):
-        score, _ = calculate_renter_reputation(obj.user_id)
+        score, _ = self._renter_rep(obj)
         return float(score) if score is not None else None
 
     def get_renter_badge(self, obj):
-        score, count = calculate_renter_reputation(obj.user_id)
+        score, count = self._renter_rep(obj)
         return get_reputation_badge(score, count)
 
     def get_renter_review_count(self, obj):
-        _, count = calculate_renter_reputation(obj.user_id)
+        _, count = self._renter_rep(obj)
         return count
 
     def get_total_completed_rentals(self, obj):
@@ -366,7 +379,7 @@ class PublicStudentProfileSerializer(serializers.Serializer):
     def get_recent_reviews(self, obj):
         reviews = StudentReview.objects.filter(
             reviewee=obj.user
-        ).order_by('-created_at')[:5]
+        ).select_related('reviewer', 'reviewer__profile', 'reviewee', 'booking').order_by('-created_at')[:5]
         return StudentReviewSerializer(reviews, many=True).data
 
 
@@ -426,13 +439,7 @@ class StudentVerificationResubmitSerializer(serializers.Serializer):
     id_card_image = serializers.ImageField(required=True)
 
     def validate_id_card_image(self, value):
-        max_bytes = 5 * 1024 * 1024
-        if value.size > max_bytes:
-            raise serializers.ValidationError("ID card image size must not exceed 5 MB.")
-        valid_extensions = ['.jpg', '.jpeg', '.png', '.webp']
-        ext = os.path.splitext(value.name)[1].lower()
-        if ext not in valid_extensions:
-            raise serializers.ValidationError("Uploaded file must be a valid image (.jpg, .jpeg, .png, .webp).")
+        validate_uploaded_image(value, max_mb=5, label="ID card image")
         return value
 
     def save(self):

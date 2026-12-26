@@ -60,7 +60,7 @@ export const RegisterPage: React.FC = () => {
         setCollegeLoading(true);
         const data = await authService.getActiveCollege();
         setCollege(data);
-      } catch (err: any) {
+      } catch {
         setFormError('Unable to load active campus directory from database. Please try again.');
       } finally {
         setCollegeLoading(false);

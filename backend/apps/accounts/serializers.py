@@ -1,11 +1,12 @@
+import logging
 import os
 from django.contrib.auth import authenticate
 from django.core.validators import MinLengthValidator
 from rest_framework import serializers
-from rest_framework.exceptions import ValidationError
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from apps.accounts.models import User, College, EmailOTP
+from apps.core.validators import validate_uploaded_image
 from apps.accounts.services import (
     get_active_college,
     validate_institutional_email,
@@ -82,6 +83,11 @@ class StudentRegistrationSerializer(serializers.Serializer):
             raise serializers.ValidationError("An account with this institutional email already exists.")
         return email
 
+    def validate_id_card_image(self, value):
+        if value:
+            validate_uploaded_image(value, max_mb=5, label="Student ID card")
+        return value
+
     def validate_roll_number(self, value):
         roll_number = value.strip().upper()
         college = get_active_college()
@@ -137,8 +143,8 @@ class StudentRegistrationSerializer(serializers.Serializer):
                         ]
                     )
                     id_card_url = upload_result.get('secure_url', '')
-            except Exception:
-                pass  # Fall back to file field storage
+            except Exception as exc:
+                logging.getLogger(__name__).warning("Cloudinary ID card upload fallback to local storage: %s", exc)
             if hasattr(id_card_image, 'seek'):
                 id_card_image.seek(0)
 

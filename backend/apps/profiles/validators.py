@@ -40,15 +40,8 @@ def validate_pickup_spots(spots: list):
 
 def validate_avatar_image(file):
     """
-    Validates uploaded avatar image size (max 5MB) and mime type.
+    Validates uploaded avatar image size (max 5MB), extension, MIME type, and image data.
     """
-    if not file:
-        return
-    max_bytes = 5 * 1024 * 1024
-    if file.size > max_bytes:
-        raise ValidationError("Avatar image file size must not exceed 5 MB.")
-
-    valid_content_types = ['image/jpeg', 'image/png', 'image/webp', 'image/jpg']
-    if hasattr(file, 'content_type') and file.content_type.lower() not in valid_content_types:
-        raise ValidationError("Avatar must be a valid image format (JPEG, PNG, or WebP).")
+    from apps.core.validators import validate_uploaded_image
+    validate_uploaded_image(file, max_mb=5, label="Avatar")
 

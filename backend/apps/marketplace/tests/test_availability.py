@@ -89,7 +89,7 @@ class AvailabilityEngineTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         results = response.data.get('results', [])
         titles = [r['title'] for r in results]
-        
+
         self.assertNotIn("Booked Microscope", titles)
         self.assertIn("Free Spectrophotometer", titles)
 
@@ -104,6 +104,6 @@ class AvailabilityEngineTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         results = response.data.get('results', [])
         titles = [r['title'] for r in results]
-        
+
         self.assertIn("Booked Microscope", titles)
         self.assertIn("Free Spectrophotometer", titles)

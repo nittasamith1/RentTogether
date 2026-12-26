@@ -6,7 +6,7 @@ from rest_framework.test import APITestCase
 
 from apps.accounts.models import College, User
 from apps.marketplace.models import Category
-from apps.listings.models import Item, ItemImage
+from apps.listings.models import Item
 
 
 class MarketplaceItemsAPITests(APITestCase):
@@ -82,7 +82,7 @@ class MarketplaceItemsAPITests(APITestCase):
         self.client.force_authenticate(user=self.renter)
         response = self.client.get(reverse('marketplace-items'))
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        
+
         results = response.data.get('results', [])
         titles = [item['title'] for item in results]
         self.assertIn("Sony Alpha A6400 Camera", titles)
@@ -93,7 +93,7 @@ class MarketplaceItemsAPITests(APITestCase):
         self.client.force_authenticate(user=self.renter)
         url = reverse('marketplace-item-detail', kwargs={'item_id': self.active_item.id})
         response = self.client.get(url)
-        
+
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data['id'], str(self.active_item.id))
         self.assertEqual(response.data['title'], "Sony Alpha A6400 Camera")

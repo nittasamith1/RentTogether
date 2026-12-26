@@ -6,7 +6,7 @@ Example:
   - DSLR Camera -> Tripod, SD Card, Camera Bag, Extra Battery, Gimbal
 """
 
-from typing import List, Dict, Any
+from typing import Dict, Any
 from django.db.models import Q
 from apps.listings.models import Item
 

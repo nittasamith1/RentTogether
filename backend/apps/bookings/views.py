@@ -1,3 +1,4 @@
+import logging
 from rest_framework import views, status, permissions
 from rest_framework.response import Response
 from django.shortcuts import get_object_or_404
@@ -11,6 +12,10 @@ from apps.bookings.services.booking_state_machine import (
     BookingPermissionError,
     BookingDeadlineExpiredError,
 )
+from apps.bookings.services.handover_service import (
+    HandoverService,
+    HandoverSecurityError,
+)
 from apps.availability.services.availability_service import AvailabilityConflictError
 from apps.bookings.serializers import (
     CreateBookingRequestSerializer,
@@ -20,7 +25,12 @@ from apps.bookings.serializers import (
     HandoverConfirmSerializer,
     ActionReasonSerializer,
     CompleteInspectionSerializer,
+    VerifyPickupSerializer,
+    VerifyReturnSerializer,
+    HandoverEvidenceSerializer,
 )
+
+logger = logging.getLogger(__name__)
 
 
 class CreateBookingView(views.APIView):
@@ -61,9 +71,10 @@ class CreateBookingView(views.APIView):
             return Response({"detail": str(pe), "error": "PERMISSION_DENIED"}, status=status.HTTP_403_FORBIDDEN)
         except ValidationError as ve:
             return Response({"detail": ve.messages if hasattr(ve, 'messages') else str(ve)}, status=status.HTTP_400_BAD_REQUEST)
-        except Exception as e:
+        except Exception:
+            logger.exception("Unexpected error creating booking for item %s", data.get('item_id'))
             return Response(
-                {"detail": str(e), "error": "BOOKING_REQUEST_FAILED"},
+                {"detail": "Unable to process booking request right now. Please try again.", "error": "BOOKING_REQUEST_FAILED"},
                 status=status.HTTP_400_BAD_REQUEST
             )
 
@@ -195,6 +206,26 @@ class CancelBookingView(views.APIView):
         return Response(serializer.data, status=status.HTTP_200_OK)
 
 
+def _handle_cash_confirmation(request, booking_id):
+    """Shared handler for dual-sided offline cash confirmation endpoints."""
+    try:
+        booking = BookingService.get_booking_detail(str(booking_id), request.user)
+    except (ValidationError, PermissionDenied) as e:
+        return Response({"detail": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+    try:
+        updated_booking = BookingStateMachine.record_cash_confirmation(str(booking.id), request.user)
+    except (ValidationError, BookingDeadlineExpiredError) as err:
+        return Response({"detail": str(err)}, status=status.HTTP_400_BAD_REQUEST)
+    except BookingPermissionError as pe:
+        return Response({"detail": str(pe)}, status=status.HTTP_403_FORBIDDEN)
+    except InvalidStateTransitionError as te:
+        return Response({"detail": str(te)}, status=status.HTTP_409_CONFLICT)
+
+    serializer = BookingDetailSerializer(updated_booking, context={'request': request})
+    return Response(serializer.data, status=status.HTTP_200_OK)
+
+
 class ConfirmCashPaymentView(views.APIView):
     """
     POST /api/v1/bookings/<uuid:booking_id>/confirm-cash/
@@ -206,24 +237,7 @@ class ConfirmCashPaymentView(views.APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def post(self, request, booking_id):
-        try:
-            booking = BookingService.get_booking_detail(str(booking_id), request.user)
-        except (ValidationError, PermissionDenied) as e:
-            return Response({"detail": str(e)}, status=status.HTTP_400_BAD_REQUEST)
-
-        try:
-            updated_booking = BookingStateMachine.record_cash_confirmation(str(booking.id), request.user)
-        except ValidationError as ve:
-            return Response({"detail": str(ve)}, status=status.HTTP_400_BAD_REQUEST)
-        except BookingDeadlineExpiredError as de:
-            return Response({"detail": str(de)}, status=status.HTTP_400_BAD_REQUEST)
-        except BookingPermissionError as pe:
-            return Response({"detail": str(pe)}, status=status.HTTP_403_FORBIDDEN)
-        except InvalidStateTransitionError as te:
-            return Response({"detail": str(te)}, status=status.HTTP_409_CONFLICT)
-
-        serializer = BookingDetailSerializer(updated_booking, context={'request': request})
-        return Response(serializer.data, status=status.HTTP_200_OK)
+        return _handle_cash_confirmation(request, booking_id)
 
 
 class InitiatePaymentView(views.APIView):
@@ -234,24 +248,7 @@ class InitiatePaymentView(views.APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def post(self, request, booking_id):
-        try:
-            booking = BookingService.get_booking_detail(str(booking_id), request.user)
-        except (ValidationError, PermissionDenied) as e:
-            return Response({"detail": str(e)}, status=status.HTTP_400_BAD_REQUEST)
-
-        try:
-            updated_booking = BookingStateMachine.record_cash_confirmation(str(booking.id), request.user)
-        except ValidationError as ve:
-            return Response({"detail": str(ve)}, status=status.HTTP_400_BAD_REQUEST)
-        except BookingDeadlineExpiredError as de:
-            return Response({"detail": str(de)}, status=status.HTTP_400_BAD_REQUEST)
-        except BookingPermissionError as pe:
-            return Response({"detail": str(pe)}, status=status.HTTP_403_FORBIDDEN)
-        except InvalidStateTransitionError as te:
-            return Response({"detail": str(te)}, status=status.HTTP_409_CONFLICT)
-
-        serializer = BookingDetailSerializer(updated_booking, context={'request': request})
-        return Response(serializer.data, status=status.HTTP_200_OK)
+        return _handle_cash_confirmation(request, booking_id)
 
 
 class ConfirmHandoverView(views.APIView):
@@ -360,16 +357,6 @@ class BookingHistoryView(views.APIView):
 # ==============================================================================
 # PHASE 08: IN-PERSON CAMPUS HANDOVER & RETURN VERIFICATION VIEWS
 # ==============================================================================
-
-from apps.bookings.services.handover_service import (
-    HandoverService,
-    HandoverSecurityError,
-)
-from apps.bookings.serializers import (
-    VerifyPickupSerializer,
-    VerifyReturnSerializer,
-    HandoverEvidenceSerializer,
-)
 
 
 class HandoverPassView(views.APIView):

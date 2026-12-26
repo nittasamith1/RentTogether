@@ -1,18 +1,8 @@
 from decimal import Decimal
 from rest_framework import serializers
+from apps.core.media import format_media_url, resolve_item_primary_image_url
 from apps.listings.models import Item, ItemImage
-from apps.marketplace.models import Category
 from apps.marketplace.serializers import CategorySerializer
-
-
-def format_media_url(url: str, request=None) -> str:
-    if not url:
-        return ""
-    if url.startswith(('http://', 'https://', 'data:', 'blob:')):
-        return url
-    if request:
-        return request.build_absolute_uri(url)
-    return url
 
 
 class ItemImageListingSerializer(serializers.ModelSerializer):
@@ -115,18 +105,7 @@ class OwnerListingSummarySerializer(serializers.ModelSerializer):
         ]
 
     def get_primary_image_url(self, obj) -> str:
-        request = self.context.get('request')
-        url = obj.primary_image_url
-        if not url:
-            # Check prefetched images cache to eliminate N+1 SQL queries
-            if hasattr(obj, '_prefetched_objects_cache') and 'images' in obj._prefetched_objects_cache:
-                prefetched_imgs = obj._prefetched_objects_cache['images']
-                first_img = next((img for img in prefetched_imgs if img.is_primary), None) or (prefetched_imgs[0] if prefetched_imgs else None)
-            else:
-                first_img = obj.images.filter(is_primary=True).first() or obj.images.first()
-            if first_img:
-                url = first_img.image_url
-        return format_media_url(url, request)
+        return resolve_item_primary_image_url(obj, self.context.get('request'))
 
     def get_security_deposit(self, obj) -> str:
         return "0.00"
@@ -198,18 +177,7 @@ class OwnerListingDetailSerializer(serializers.ModelSerializer):
         return obj.bookings.filter(status='COMPLETED').count()
 
     def get_primary_image_url(self, obj) -> str:
-        request = self.context.get('request')
-        url = obj.primary_image_url
-        if not url:
-            # Check prefetched images cache to eliminate N+1 SQL queries
-            if hasattr(obj, '_prefetched_objects_cache') and 'images' in obj._prefetched_objects_cache:
-                prefetched_imgs = obj._prefetched_objects_cache['images']
-                first_img = next((img for img in prefetched_imgs if img.is_primary), None) or (prefetched_imgs[0] if prefetched_imgs else None)
-            else:
-                first_img = obj.images.filter(is_primary=True).first() or obj.images.first()
-            if first_img:
-                url = first_img.image_url
-        return format_media_url(url, request)
+        return resolve_item_primary_image_url(obj, self.context.get('request'))
 
 
 class PriceRecommendationRequestSerializer(serializers.Serializer):

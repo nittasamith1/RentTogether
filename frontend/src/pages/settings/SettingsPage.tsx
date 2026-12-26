@@ -57,11 +57,37 @@ export const SettingsPage: React.FC = () => {
   const [upiId, setUpiId] = useState('');
   const [saveSuccess, setSaveSuccess] = useState(false);
 
-  // Notification toggles
+  // Local device notification preferences persisted per student user
+  const prefKey = `rt_prefs_${user?.id || 'anon'}`;
   const [emailBookingAlerts, setEmailBookingAlerts] = useState(true);
   const [handoverReminders, setHandoverReminders] = useState(true);
   const [returnOverdueAlerts, setReturnOverdueAlerts] = useState(true);
   const [escrowPayoutAlerts, setEscrowPayoutAlerts] = useState(true);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(prefKey);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (typeof parsed.emailBookingAlerts === 'boolean') setEmailBookingAlerts(parsed.emailBookingAlerts);
+        if (typeof parsed.handoverReminders === 'boolean') setHandoverReminders(parsed.handoverReminders);
+        if (typeof parsed.returnOverdueAlerts === 'boolean') setReturnOverdueAlerts(parsed.returnOverdueAlerts);
+        if (typeof parsed.escrowPayoutAlerts === 'boolean') setEscrowPayoutAlerts(parsed.escrowPayoutAlerts);
+        if (typeof parsed.upiId === 'string') setUpiId(parsed.upiId);
+      }
+    } catch {
+      // Ignore malformed local preferences
+    }
+  }, [prefKey]);
+
+  const updateLocalPref = (patch: Record<string, unknown>) => {
+    try {
+      const current = JSON.parse(localStorage.getItem(prefKey) || '{}');
+      localStorage.setItem(prefKey, JSON.stringify({ ...current, ...patch }));
+    } catch {
+      // Ignore storage quota errors
+    }
+  };
 
   useEffect(() => {
     if (profile) {
@@ -351,28 +377,40 @@ export const SettingsPage: React.FC = () => {
                 title: 'Rental Booking Inquiries & Approvals',
                 desc: 'Instant notifications when a peer requests your equipment or responds to your booking.',
                 checked: emailBookingAlerts,
-                onChange: setEmailBookingAlerts,
+                onChange: (val: boolean) => {
+                  setEmailBookingAlerts(val);
+                  updateLocalPref({ emailBookingAlerts: val });
+                },
               },
               {
                 id: 'handover_reminders',
                 title: 'Pickup & Handover Meetup Passes',
                 desc: 'Alerts with single-use QR and OTP codes 2 hours before scheduled physical exchange.',
                 checked: handoverReminders,
-                onChange: setHandoverReminders,
+                onChange: (val: boolean) => {
+                  setHandoverReminders(val);
+                  updateLocalPref({ handoverReminders: val });
+                },
               },
               {
                 id: 'return_notices',
                 title: 'Return Schedule & Due Reminders',
                 desc: 'Automated warnings 24 hours prior to checkout deadline to prevent late penalty fees.',
                 checked: returnOverdueAlerts,
-                onChange: setReturnOverdueAlerts,
+                onChange: (val: boolean) => {
+                  setReturnOverdueAlerts(val);
+                  updateLocalPref({ returnOverdueAlerts: val });
+                },
               },
               {
                 id: 'escrow_updates',
-                title: 'Escrow Vault & Payout Confirmations',
-                desc: 'Notifies when rental security deposits are safely vaulted or released to your bank.',
+                title: 'Cash Settlement & Return Confirmations',
+                desc: 'Notifies when in-person cash settlements or return inspections are confirmed.',
                 checked: escrowPayoutAlerts,
-                onChange: setEscrowPayoutAlerts,
+                onChange: (val: boolean) => {
+                  setEscrowPayoutAlerts(val);
+                  updateLocalPref({ escrowPayoutAlerts: val });
+                },
               },
             ].map((item) => (
               <div key={item.id} className="py-4 flex items-center justify-between gap-4">
@@ -410,10 +448,10 @@ export const SettingsPage: React.FC = () => {
         >
           <div>
             <h3 className="text-sm font-bold" style={{ color: '#303653' }}>
-              Campus Escrow & Payout Channels
+              In-Person Settlement & Reference Preferences
             </h3>
             <p className="text-xs" style={{ color: '#85899B' }}>
-              Rental earnings are disbursed directly to your verified UPI ID following return inspection approval.
+              Version 1 uses zero-deposit peer-to-peer cash settlements at campus pickup spots. You may optionally store a local UPI handle for peer reference.
             </p>
           </div>
 
@@ -426,8 +464,8 @@ export const SettingsPage: React.FC = () => {
                 <CreditCard className="w-5 h-5 text-[#42A879]" />
               </div>
               <div>
-                <span className="text-xs font-bold text-[#2D7A5B]">Campus Escrow Protection Active</span>
-                <p className="text-[11px] text-[#2D7A5B]/80">Zero platform commissions on student peer exchanges.</p>
+                <span className="text-xs font-bold text-[#2D7A5B]">Zero-Deposit In-Person Settlement Active</span>
+                <p className="text-[11px] text-[#2D7A5B]/80">Zero platform commissions or security deposits on student peer exchanges.</p>
               </div>
             </div>
             <span className="text-xs font-bold text-[#2D7A5B]">0% Fees</span>
@@ -436,7 +474,7 @@ export const SettingsPage: React.FC = () => {
           <div className="space-y-3 pt-2">
             <div>
               <label className="text-xs font-bold block mb-1.5" style={{ color: '#303653' }}>
-                Disbursement UPI ID (e.g. mobile@okaxis, rollno@okhdfcbank)
+                Optional Peer Reference UPI ID (saved on this browser)
               </label>
               <div className="flex gap-2 max-w-md">
                 <input
@@ -452,7 +490,10 @@ export const SettingsPage: React.FC = () => {
                   }}
                 />
                 <button
-                  onClick={() => dialog.showToast('UPI payout ID saved for offline cash receipts and records.', 'success')}
+                  onClick={() => {
+                    updateLocalPref({ upiId: upiId.trim() });
+                    dialog.showToast('UPI reference saved locally on this device.', 'success');
+                  }}
                   className="px-4 py-2 rounded-xl text-xs font-bold text-white shadow-xs transition-all cursor-pointer active:scale-95"
                   style={{ backgroundColor: '#7563D9' }}
                 >

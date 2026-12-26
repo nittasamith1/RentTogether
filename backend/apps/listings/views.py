@@ -1,8 +1,9 @@
-from rest_framework import views, status, generics, permissions
+import logging
+from rest_framework import views, status, permissions
 from rest_framework.response import Response
-from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
+from rest_framework.parsers import MultiPartParser, FormParser
 from django.core.exceptions import ValidationError, PermissionDenied
-from django.http import Http404
+
 
 from apps.listings.models import Item
 from apps.listings.permissions import IsVerifiedStudentOwner
@@ -28,6 +29,8 @@ from apps.listings.services.image_service import (
     delete_item_image,
 )
 from ml_engine.services.pricing_service import predict_fair_rental_price
+
+logger = logging.getLogger(__name__)
 
 
 class CreateListingView(views.APIView):
@@ -77,7 +80,7 @@ class CreateListingView(views.APIView):
                     title="Listing Published!",
                     message=f"Your resource '{item.title}' is now live and discoverable on campus at ₹{item.rental_price_per_day}/day (₹{hourly:.2f}/hr)."
                 )
-            output = OwnerListingDetailSerializer(item).data
+            output = OwnerListingDetailSerializer(item, context={'request': request}).data
             return Response(output, status=status.HTTP_201_CREATED)
         except ValidationError as exc:
             return Response(
@@ -125,7 +128,7 @@ class MyListingsListView(views.APIView):
 
         paginator = MarketplacePagination()
         page = paginator.paginate_queryset(qs, request)
-        serializer = OwnerListingSummarySerializer(page, many=True)
+        serializer = OwnerListingSummarySerializer(page, many=True, context={'request': request})
         response_data = paginator.get_paginated_response(serializer.data).data
         response_data['stats'] = stats
         return Response(response_data, status=status.HTTP_200_OK)
@@ -141,7 +144,7 @@ class OwnerListingDetailView(views.APIView):
 
     def get(self, request, item_id):
         item = get_owner_listing_detail(request.user, item_id)
-        serializer = OwnerListingDetailSerializer(item)
+        serializer = OwnerListingDetailSerializer(item, context={'request': request})
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     def patch(self, request, item_id):
@@ -151,7 +154,7 @@ class OwnerListingDetailView(views.APIView):
 
         try:
             item = update_listing(request.user, item_id, serializer.validated_data)
-            output = OwnerListingDetailSerializer(item).data
+            output = OwnerListingDetailSerializer(item, context={'request': request}).data
             return Response(output, status=status.HTTP_200_OK)
         except ValidationError as exc:
             return Response(
@@ -224,7 +227,7 @@ class ItemImageActionView(views.APIView):
 
         try:
             created = process_and_save_item_images(item, files)
-            serializer = ItemImageListingSerializer(created, many=True)
+            serializer = ItemImageListingSerializer(created, many=True, context={'request': request})
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         except ValidationError as exc:
             return Response(
@@ -267,8 +270,11 @@ class PriceRecommendationView(views.APIView):
                 current_price=data.get('current_price', None)
             )
             return Response(recommendation, status=status.HTTP_200_OK)
-        except Exception as exc:
+        except ValidationError as exc:
             return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        except Exception:
+            logger.exception("Error calculating AI fair price recommendation")
+            return Response({"detail": "Unable to generate price recommendation."}, status=status.HTTP_400_BAD_REQUEST)
 
 
 class OwnerListingRentalHistoryView(views.APIView):
@@ -281,8 +287,8 @@ class OwnerListingRentalHistoryView(views.APIView):
 
     def get(self, request, item_id):
         try:
-            item = Item.objects.select_related('category', 'owner').prefetch_related('bookings').get(id=item_id)
-        except (Item.DoesNotExist, ValueError, Exception):
+            item = Item.objects.select_related('category', 'owner').get(id=item_id)
+        except (Item.DoesNotExist, ValueError, ValidationError):
             return Response({'detail': 'Listing not found.'}, status=status.HTTP_404_NOT_FOUND)
 
         if item.owner_id != request.user.id and not request.user.is_staff:
@@ -292,54 +298,45 @@ class OwnerListingRentalHistoryView(views.APIView):
             )
 
         history = []
-        try:
-            from apps.profiles.models import StudentReview
-            bookings = item.bookings.select_related('renter').order_by('-created_at')
-            for b in bookings:
-                try:
-                    renter_name = "Campus Student"
-                    renter_avatar = ""
-                    if getattr(b, 'renter', None):
-                        renter_name = b.renter.get_full_name() or b.renter.username or "Campus Student"
-                        try:
-                            profile = getattr(b.renter, 'profile', None)
-                            if profile and getattr(profile, 'avatar', None):
-                                renter_avatar = str(profile.avatar)
-                        except Exception:
-                            renter_avatar = ""
+        from apps.profiles.models import StudentReview
+        bookings = list(item.bookings.select_related('renter', 'renter__profile').order_by('-created_at'))
+        reviewed_booking_ids = set(
+            StudentReview.objects.filter(
+                booking_id__in=[b.id for b in bookings],
+                reviewer=request.user
+            ).values_list('booking_id', flat=True)
+        )
 
-                    start_d = b.start_date.isoformat() if getattr(b, 'start_date', None) and hasattr(b.start_date, 'isoformat') else str(getattr(b, 'start_date', ''))
-                    end_d = b.end_date.isoformat() if getattr(b, 'end_date', None) and hasattr(b.end_date, 'isoformat') else str(getattr(b, 'end_date', ''))
-                    ret_d = b.returned_at.isoformat() if getattr(b, 'returned_at', None) and hasattr(b.returned_at, 'isoformat') else None
-                    price_val = float(getattr(b, 'total_rental_fee', 0.0) or 0.0)
+        for b in bookings:
+            renter_name = "Campus Student"
+            renter_avatar = ""
+            if b.renter:
+                renter_name = b.renter.get_full_name() or b.renter.username or "Campus Student"
+                profile = getattr(b.renter, 'profile', None)
+                if profile and profile.avatar_url:
+                    renter_avatar = profile.avatar_url
 
-                    has_reviewed = False
-                    try:
-                        has_reviewed = StudentReview.objects.filter(booking=b, reviewer=request.user).exists()
-                    except Exception:
-                        has_reviewed = False
+            start_d = b.start_date.isoformat() if b.start_date else ""
+            end_d = b.end_date.isoformat() if b.end_date else ""
+            ret_d = b.returned_at.isoformat() if b.returned_at else None
+            price_val = float(b.total_rental_fee or 0.0)
+            ref = b.booking_reference or b.booking_code or f"RT-{str(b.id)[:8]}"
 
-                    ref = getattr(b, 'booking_reference', None) or getattr(b, 'booking_code', None) or f"RT-{str(b.id)[:8]}"
-
-                    history.append({
-                        'id': str(b.id),
-                        'booking_reference': ref,
-                        'renter_name': renter_name,
-                        'renter_avatar': renter_avatar,
-                        'status': getattr(b, 'status', 'COMPLETED'),
-                        'start_date': start_d,
-                        'end_date': end_d,
-                        'actual_return_date': ret_d,
-                        'rental_price_inr': price_val,
-                        'deposit_amount_inr': 0.0,
-                        'pickup_spot': getattr(b, 'pickup_spot', '') or 'Campus Handover Desk',
-                        'created_at': b.created_at.isoformat() if getattr(b, 'created_at', None) and hasattr(b.created_at, 'isoformat') else '',
-                        'has_reviewed': has_reviewed,
-                    })
-                except Exception:
-                    continue
-        except Exception:
-            history = []
+            history.append({
+                'id': str(b.id),
+                'booking_reference': ref,
+                'renter_name': renter_name,
+                'renter_avatar': renter_avatar,
+                'status': b.status,
+                'start_date': start_d,
+                'end_date': end_d,
+                'actual_return_date': ret_d,
+                'rental_price_inr': price_val,
+                'deposit_amount_inr': 0.0,
+                'pickup_spot': b.pickup_spot or 'Campus Handover Desk',
+                'created_at': b.created_at.isoformat() if b.created_at else '',
+                'has_reviewed': b.id in reviewed_booking_ids,
+            })
 
         return Response({
             'item_id': str(item.id),
