@@ -6,7 +6,7 @@ RentTogether runs as a split production stack across **Vercel** (frontend CDN), 
 
 | Layer | Provider | Configuration File |
 |---|---|---|
-| Frontend SPA | Vercel | `vercel.json` |
+| Frontend SPA | Vercel | `frontend/vercel.json`, `vercel.json` |
 | Backend REST API | Render | `render.yaml`, `build.sh`, `backend/gunicorn.conf.py` |
 | Primary Database | Neon PostgreSQL 18 | `DATABASE_URL` (`sslmode=require`) |
 | Media Storage CDN | Cloudinary | `CLOUDINARY_URL` / `CLOUDINARY_CLOUD_NAME` |
